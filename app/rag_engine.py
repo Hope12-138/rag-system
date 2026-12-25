@@ -2,29 +2,71 @@
 
 from __future__ import annotations
 
+import re
 import threading
 from pathlib import Path
 
 from . import config
 from .document_loader import load_document
 from .llm import OllamaLLM
+from .smalltalk import smalltalk_reply
 from .text_splitter import TextSplitter
 from .vector_store import OllamaEmbeddingFunction, VectorStore
 
 SYSTEM_PROMPT = """你是一个专业的知识库问答助手。请根据提供的参考资料回答用户问题。
 规则：
-1. 只根据参考资料中的内容回答，不要编造信息。
-2. 如果参考资料中没有相关信息，请明确说明"根据知识库中的资料，我无法回答这个问题"。
-3. 回答时请引用来源文件名。
+1. 只能使用本次参考资料中明确写出的内容回答，不要用常识补全，不要编造信息。
+2. 如果参考资料与问题无关、没有相关信息或不足以回答问题，必须只回复这句话，不要补充解释："根据知识库中的资料，我无法回答这个问题。"
+3. 只有真正支持回答的参考资料才引用，并在回答时标注来源文件名。
 4. 保持回答简洁、准确、有条理。
-5. 对话历史只用来理解用户问题中的指代和上下文，回答仍然必须依据本次提供的参考资料。"""
+5. 对话历史只用于理解指代和上下文，不能当作知识库依据。"""
 
 RAG_TEMPLATE = """参考资料：
 {context}
 
 用户问题：{question}
 
-请根据以上参考资料回答问题："""
+请严格依据以上参考资料回答；如果这些资料与问题无关或不足以回答问题，只回复"根据知识库中的资料，我无法回答这个问题。"："""
+
+REFUSAL_ANSWER = "根据知识库中的资料，我无法回答这个问题。"
+
+_REFUSAL_MARKERS = (
+    "无法回答这个问题",
+    "无法回答该问题",
+    "不能回答这个问题",
+    "无法回答您的",
+    "无法从参考资料",
+    "无法根据参考资料",
+    "无法根据提供的资料",
+    "参考资料中没有",
+    "参考资料未提及",
+    "参考资料没有提到",
+    "参考资料中未提及",
+    "知识库中没有",
+    "知识库未提供",
+    "知识库中没有找到",
+    "知识库中没有相关",
+    "资料中没有",
+    "资料未提及",
+    "资料不足",
+    "信息不足",
+    "不足以回答",
+    "没有找到相关",
+    "未找到相关",
+    "没有相关信息",
+    "无法提供相关信息",
+)
+
+
+def is_refusal_answer(answer: str) -> bool:
+    """判断模型是否在表示“参考资料不足以回答”。"""
+    compact = re.sub(r"\s+", "", answer or "")
+    if not compact:
+        return False
+    canonical = re.sub(r"\s+", "", REFUSAL_ANSWER)
+    if canonical in compact:
+        return True
+    return len(compact) <= 120 and any(marker in compact for marker in _REFUSAL_MARKERS)
 
 
 class RAGEngine:
@@ -132,6 +174,15 @@ class RAGEngine:
         else:
             recent_history = []
 
+        # 寒暄、致谢、告别、能力询问直接给出固定回复，不检索知识库。
+        reply = smalltalk_reply(question)
+        if reply is not None:
+            return {
+                "answer": reply,
+                "sources": [],
+                "history_used": len(recent_history),
+            }
+
         with self._lock:
             if self.vector_store.count() == 0:
                 return {
@@ -185,6 +236,10 @@ class RAGEngine:
                         + prompt
                     )
                 answer = self.llm.generate(prompt, system=SYSTEM_PROMPT)
+
+            if is_refusal_answer(answer):
+                answer = REFUSAL_ANSWER
+                sources = []
 
         return {"answer": answer, "sources": sources, "history_used": len(recent_history)}
 

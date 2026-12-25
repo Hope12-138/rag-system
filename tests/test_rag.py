@@ -20,7 +20,7 @@ from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
 
 from app import config
 from app.document_loader import load_document, supported_extensions
-from app.rag_engine import RAGEngine
+from app.rag_engine import REFUSAL_ANSWER, RAGEngine
 from app.text_splitter import TextSplitter
 from app.vector_store import VectorStore
 
@@ -60,11 +60,12 @@ class FakeLLM:
         self.last_prompt = None
         self.last_system = None
         self.last_messages = None
+        self.reply = "这是测试回答"
 
     def generate(self, prompt: str, system: str = "") -> str:
         self.last_prompt = prompt
         self.last_system = system
-        return "这是测试回答"
+        return self.reply
 
     def chat(self, messages: list[dict]) -> str:
         self.last_messages = messages
@@ -74,7 +75,7 @@ class FakeLLM:
             if messages and messages[0]["role"] == "system"
             else ""
         )
-        return "这是测试回答"
+        return self.reply
 
     def check_health(self) -> dict:
         return {"ok": True, "error": None, "missing_models": [], "available_models": []}
@@ -263,6 +264,30 @@ class RAGEngineTests(unittest.TestCase):
                 {"role": "assistant", "content": "第二轮回答"},
             ],
         )
+
+    def test_smalltalk_does_not_retrieve_or_call_model(self):
+        result = self.engine.ask("你好！", top_k=2)
+        self.assertEqual(result["sources"], [])
+        self.assertIn("本地知识库问答助手", result["answer"])
+        self.assertIsNone(self.llm.last_messages)
+
+    def test_greeting_plus_real_question_still_uses_rag(self):
+        doc = self.tmp_path / "rag.md"
+        doc.write_text("RAG 是检索增强生成。", encoding="utf-8")
+        self.engine.upload_document(str(doc))
+        result = self.engine.ask("你好，请问什么是 RAG？", top_k=2)
+        self.assertEqual(result["answer"], "这是测试回答")
+        self.assertIsNotNone(self.llm.last_messages)
+        self.assertEqual(len(result["sources"]), 1)
+
+    def test_refusal_answer_drops_unrelated_sources(self):
+        doc = self.tmp_path / "db.md"
+        doc.write_text("数据库索引用于加速查询。", encoding="utf-8")
+        self.engine.upload_document(str(doc))
+        self.llm.reply = "根据知识库中的资料，我无法回答这个问题。"
+        result = self.engine.ask("今天天气怎么样？", top_k=2)
+        self.assertEqual(result["answer"], REFUSAL_ANSWER)
+        self.assertEqual(result["sources"], [])
 
     def test_ask_validates_top_k_and_empty_knowledge_base(self):
         with self.assertRaises(ValueError):
