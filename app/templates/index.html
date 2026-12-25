@@ -154,6 +154,11 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 .composer-chip:hover { background: var(--muted); color: var(--foreground); }
 .composer-chip.round { width: 34px; height: 34px; padding: 0; justify-content: center; border: 1px solid var(--border); }
 .composer-chip.active { background: var(--accent); color: var(--accent-foreground); }
+.composer-select { border: 1px solid var(--border); padding: 6px 10px; gap: 4px; cursor: default; }
+.composer-select span { white-space: nowrap; font-size: 12px; color: var(--muted-foreground); }
+.composer-select select { border: 0; outline: 0; padding: 0 2px; background: transparent; color: inherit; font: inherit; cursor: pointer; max-width: 180px; }
+.composer-select select option { color: #111; background: #fff; }
+.composer-select:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
 .spacer { flex: 1; }
 .send { width: 36px; height: 36px; border: 0; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; cursor: pointer; transition: background .15s; }
 .send:hover { background: color-mix(in srgb, var(--primary) 90%, var(--foreground)); }
@@ -322,7 +327,15 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
           <textarea rows="2" placeholder="输入问题，基于知识库内容回答..." id="question-input" onkeydown="handleKeyDown(event)"></textarea>
           <div class="tools">
             <button class="composer-chip round" aria-label="上传" onclick="showUploadModal()"><svg class="icon"><use href="#plus"/></svg></button>
-            <button class="composer-chip" onclick="toggleTopK()" id="topk-chip">Top-K: 3</button>
+            <label class="composer-chip composer-select" for="topk-select" title="每次回答前，从知识库中找出最相关的几段资料。段数越多，信息可能越全，但生成更慢，也可能混入不相关内容。">
+              <span>参考资料</span>
+              <select id="topk-select" aria-label="参考资料数量" onchange="onTopKChange(this.value)">
+                <option value="1">少量（1 段）</option>
+                <option value="3" selected>标准（3 段，推荐）</option>
+                <option value="5">较多（5 段）</option>
+                <option value="8">最多（8 段）</option>
+              </select>
+            </label>
             <span class="spacer"></span>
             <button class="send" id="send-btn" onclick="askQuestion()" aria-label="发送"><svg class="icon"><use href="#send"/></svg></button>
             <button class="send stop" id="stop-btn" onclick="stopGeneration()" aria-label="停止生成" title="停止生成"><svg class="icon"><use href="#close"/></svg></button>
@@ -382,8 +395,6 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 <script>
 let selectedFiles = [];
 let topK = 3;
-let topKOptions = [1, 2, 3, 5, 8];
-let topKIndex = topKOptions.indexOf(topK);
 let currentConversationId = null;
 let lastAnswerText = '';
 let activeAskController = null;
@@ -514,10 +525,9 @@ function scrollConversationToBottom() {
     });
 }
 
-function toggleTopK() {
-    topKIndex = (topKIndex + 1) % topKOptions.length;
-    topK = topKOptions[topKIndex];
-    document.getElementById('topk-chip').textContent = 'Top-K: ' + topK;
+function onTopKChange(value) {
+    topK = parseInt(value, 10) || 3;
+    showToast('回答将参考最相关的 ' + topK + ' 段资料', 'success');
 }
 
 function setMessageSources(wrapper, sources) {
