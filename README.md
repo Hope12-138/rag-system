@@ -108,6 +108,20 @@ ollama pull nomic-embed-text
 
 仓库默认不提交 `data/`（知识库、上传文件和聊天记录）、`venv/`、`.cache/`、日志及 `rag-ui.design/` 设计稿；这些会在首次运行或本地开发时自动生成。
 
+## 本地知识库评测
+
+[evaluation/](evaluation/) 里有一套针对当前知识库快照的 30 题基线评测，覆盖 18 条可回答问题、6 条应拒答问题、3 条寒暄和 3 条多轮追问。先启动 Ollama，再运行：
+
+```bash
+./venv/bin/python evaluation/run_eval.py \
+  --output evaluation/reports/baseline-qwen2.5-3b.json \
+  --markdown evaluation/reports/baseline-qwen2.5-3b.md
+```
+
+评测会把 `data/` 复制到临时目录，不会修改真实知识库或会话。详细说明和判定规则见 [evaluation/README.md](evaluation/README.md)。
+
+当前首次基线（2026-12-25，单次运行，`qwen2.5:3b` + `nomic-embed-text`）：24/30 通过，可回答问题答对率 71.4%，来源正确率 76.2%，应拒答题 100% 按标准拒答，寒暄 100% 正确。逐题结果和失败原因见 [baseline-qwen2.5-3b.md](evaluation/reports/baseline-qwen2.5-3b.md)。模型有随机性，重复运行个别题目的结果可能波动。
+
 ## 已知限制
 
 - 扫描版 PDF 没有文字层，当前不支持 OCR；文本文件支持 UTF-8 与 GB18030。

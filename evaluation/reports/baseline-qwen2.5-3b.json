@@ -1,0 +1,953 @@
+{
+  "dataset": {
+    "name": "rag-system-baseline",
+    "version": 1,
+    "created_at": "2026-12-25",
+    "path": "eval_set.json"
+  },
+  "run": {
+    "started_at": "2026-12-25T21:51:58+08:00",
+    "finished_at": "2026-12-25T21:53:25+08:00",
+    "llm_model": "qwen2.5:3b",
+    "embed_model": "nomic-embed-text",
+    "sources": [
+      "01.Nosql技术选型.md",
+      "02.数据结构与数据库索引.md",
+      "AI基础知识.md",
+      "README.md"
+    ],
+    "total_documents": 36,
+    "top_k": 3,
+    "isolated_data_copy": true
+  },
+  "summary": {
+    "total": 30,
+    "passed": 24,
+    "pass_rate": 0.8,
+    "answerable_total": 21,
+    "answer_accuracy": 0.7143,
+    "source_accuracy": 0.7619,
+    "false_refusals": 5,
+    "refusal_total": 6,
+    "refusal_accuracy": 1.0,
+    "smalltalk_total": 3,
+    "smalltalk_accuracy": 1.0,
+    "avg_latency_s": 2.9,
+    "median_latency_s": 2.14,
+    "by_category": {
+      "answer": {
+        "total": 18,
+        "passed": 14,
+        "pass_rate": 0.7778
+      },
+      "followup": {
+        "total": 3,
+        "passed": 1,
+        "pass_rate": 0.3333
+      },
+      "refuse": {
+        "total": 6,
+        "passed": 6,
+        "pass_rate": 1.0
+      },
+      "smalltalk": {
+        "total": 3,
+        "passed": 3,
+        "pass_rate": 1.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "ai_what_is_ai",
+      "category": "answer",
+      "question": "人工智能是什么？",
+      "answer": "人工智能（Artificial Intelligence，简称 AI）是计算机科学的一个分支，致力于创建能够执行通常需要人类智能才能完成的任务的系统。这些任务包括语音识别、图像识别、自然语言处理、决策制定和翻译等。",
+      "source_names": [
+        "02.数据结构与数据库索引.md",
+        "AI基础知识.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "AI基础知识.md",
+          "relevance": 0.7576
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.5917
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.5907
+        }
+      ],
+      "expected_source": "AI基础知识.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 3.3,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "ai_ml_types",
+      "category": "answer",
+      "question": "机器学习主要分为哪几类？",
+      "answer": "机器学习主要分为三类：\n\n1. 监督学习：使用标注数据训练模型，如分类和回归任务。\n2. 无监督学习：从无标签数据中发现模式，如聚类和降维。\n3. 强化学习：通过与环境交互获得奖励信号来学习策略。",
+      "source_names": [
+        "02.数据结构与数据库索引.md",
+        "AI基础知识.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "AI基础知识.md",
+          "relevance": 0.6432
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6393
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6184
+        }
+      ],
+      "expected_source": "AI基础知识.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true,
+        true
+      ],
+      "min_group_hits": 3,
+      "failure_reasons": [],
+      "latency_s": 4.39,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "ai_dl_architectures",
+      "category": "answer",
+      "question": "深度学习常见的网络架构有哪些？",
+      "answer": "根据参考资料的内容，深度学习的常见网络架构包括：\n\n1. 卷积神经网络（CNN）\n2. 循环神经网络（RNN）\n3. Transformer",
+      "source_names": [
+        "02.数据结构与数据库索引.md",
+        "AI基础知识.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6346
+        },
+        {
+          "source": "AI基础知识.md",
+          "relevance": 0.6291
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6151
+        }
+      ],
+      "expected_source": "AI基础知识.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 2.54,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "ai_rag_workflow",
+      "category": "answer",
+      "question": "RAG 的工作流程包括哪些步骤？",
+      "answer": "检索文档、从向量数据库中检索相关文档片段、将检索到的内容作为上下文输入大语言模型生成回答。来源文件名: AI基础知识.md",
+      "source_names": [
+        "01.Nosql技术选型.md",
+        "02.数据结构与数据库索引.md",
+        "AI基础知识.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "AI基础知识.md",
+          "relevance": 0.5896
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.5477
+        },
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.5298
+        }
+      ],
+      "expected_source": "AI基础知识.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "min_group_hits": 3,
+      "failure_reasons": [],
+      "latency_s": 2.5,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "ai_rag_advantages",
+      "category": "answer",
+      "question": "RAG 有哪些优势？",
+      "answer": "检索增强生成（RAG）的优势在于：能够利用最新的外部知识、减少模型幻觉、回答可溯源、无需重新训练模型。",
+      "source_names": [
+        "01.Nosql技术选型.md",
+        "02.数据结构与数据库索引.md",
+        "AI基础知识.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "AI基础知识.md",
+          "relevance": 0.5833
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.5433
+        },
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.5413
+        }
+      ],
+      "expected_source": "AI基础知识.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 2.19,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "ai_vector_db_examples",
+      "category": "answer",
+      "question": "常见的向量数据库有哪些？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": "AI基础知识.md",
+      "passed": false,
+      "answer_ok": false,
+      "source_ok": false,
+      "refused": true,
+      "keyword_group_hits": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [
+        "被拒答",
+        "来源不符：期望 'AI基础知识.md'，实际 []"
+      ],
+      "latency_s": 1.62,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "ai_ollama_features",
+      "category": "answer",
+      "question": "Ollama 有哪些特点？",
+      "answer": "Ollama 的主要特点是：\n\n- 本地运行，数据不出设备\n- 支持模型量化，降低硬件要求\n- 提供 REST API，方便集成\n- 支持自定义模型和参数配置\n\n来源文件名: AI基础知识.md",
+      "source_names": [
+        "02.数据结构与数据库索引.md",
+        "AI基础知识.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "AI基础知识.md",
+          "relevance": 0.6728
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.5488
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.5421
+        }
+      ],
+      "expected_source": "AI基础知识.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 4.56,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "db_clustered_vs_secondary",
+      "category": "answer",
+      "question": "聚簇索引和非聚簇索引的查询过程有什么区别？",
+      "answer": "聚簇索引和非聚簇索引的查询过程的区别如下：\n- 聚簇索引（Clustered Index）中，行和相邻的键值紧凑地存储在一起，因为数据紧凑，所以访问快。由于无法同时把数据行存放在两个不同的地方，一个表只能有一个聚簇索引。\n- 选择聚簇索引查询方式时，只需要搜索 ID 这棵 B+ 树即可；而非聚簇索引（Non-clustered Index）情况下，则需要先搜索 k 索引树，得到 ID 的值为 500，再到 ID 索引树搜索一次。这个过程称为回表。\n- 非聚簇索引的查询需要多扫描一棵索引树，因此在应用中应该尽量使用主键查询。",
+      "source_names": [
+        "02.数据结构与数据库索引.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6939
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6496
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6388
+        }
+      ],
+      "expected_source": "02.数据结构与数据库索引.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true
+      ],
+      "min_group_hits": 1,
+      "failure_reasons": [],
+      "latency_s": 11.94,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "db_auto_increment_pk",
+      "category": "answer",
+      "question": "为什么通常更推荐使用自增主键？",
+      "answer": "因为自增主键在性能和存储空间方面通常是更合理的选择。首先，在数据插入时使用自增主键可以避免其他索引的叶子节点大小问题，这样可以直接设置为主键，优先考虑“尽量使用主键查询”的原则。其次，从性能和存储空间的角度来看，自增主键往往具有优势。",
+      "source_names": [
+        "02.数据结构与数据库索引.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6447
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6272
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.579
+        }
+      ],
+      "expected_source": "02.数据结构与数据库索引.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        false,
+        true,
+        true
+      ],
+      "min_group_hits": 1,
+      "failure_reasons": [],
+      "latency_s": 5.3,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "db_business_field_pk",
+      "category": "answer",
+      "question": "什么场景适合用业务字段直接做主键？",
+      "answer": "由于只有一个索引且必须是唯一索引的场景下，这时候我们就要优先考虑上一段提到的“尽量使用主键查询”原则，直接将这个索引设置为主键。比如，有些业务的场景需求是只有一个索引并且该索引必须是唯一索引的情况，这时就可以用业务字段直接做主键。",
+      "source_names": [
+        "02.数据结构与数据库索引.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6082
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.606
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6028
+        }
+      ],
+      "expected_source": "02.数据结构与数据库索引.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 5.09,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "db_hash_index_queries",
+      "category": "answer",
+      "question": "哈希索引只适用于什么类型的查询？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": "02.数据结构与数据库索引.md",
+      "passed": false,
+      "answer_ok": false,
+      "source_ok": false,
+      "refused": true,
+      "keyword_group_hits": [
+        false
+      ],
+      "min_group_hits": 1,
+      "failure_reasons": [
+        "被拒答",
+        "来源不符：期望 '02.数据结构与数据库索引.md'，实际 []"
+      ],
+      "latency_s": 1.41,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "db_bplus_search",
+      "category": "answer",
+      "question": "B+ 树索引支持哪些类型的查找？",
+      "answer": "B+ Tree 索引支持全键值查找、键值范围查找和键前缀查找，其中键前缀查找只适用于最左前缀查找。",
+      "source_names": [
+        "02.数据结构与数据库索引.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.8328
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.7779
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.7479
+        }
+      ],
+      "expected_source": "02.数据结构与数据库索引.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 2.55,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "db_lsm_write",
+      "category": "answer",
+      "question": "LSM 树为什么有更好的写入性能？",
+      "answer": "LSM 树具有以下 3 个特点使得它相对于 B+ 树，在写入性能上有大幅提升：\n\n1. 将索引分为内存和磁盘两部分，并在内存达到阈值时启动树合并；\n2. 使用批量写入代替随机写入，同时用预写日志 WAL 技术保证内存数据可以在系统崩溃后被恢复；\n3. 数据采取类似日志追加写的方式写入（Log Structured）磁盘，以顺序写的方式提高写入效率。",
+      "source_names": [
+        "02.数据结构与数据库索引.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.7557
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.7545
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.6189
+        }
+      ],
+      "expected_source": "02.数据结构与数据库索引.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 7.05,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "db_inverted_index",
+      "category": "answer",
+      "question": "倒排索引的基本原理是什么？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": "02.数据结构与数据库索引.md",
+      "passed": false,
+      "answer_ok": false,
+      "source_ok": false,
+      "refused": true,
+      "keyword_group_hits": [
+        false,
+        false,
+        false
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [
+        "被拒答",
+        "来源不符：期望 '02.数据结构与数据库索引.md'，实际 []"
+      ],
+      "latency_s": 2.09,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "no_nosql_types",
+      "category": "answer",
+      "question": "NoSQL 数据库主要有哪几类？",
+      "answer": "NoSQL 数据库主要包括以下几类：\n\n1. 文档数据库（如 MongoDB）\n2. 列族存储数据库（如 HBase）\n3. 图数据库（如 Neo4j）",
+      "source_names": [
+        "01.Nosql技术选型.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.7932
+        },
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.759
+        },
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.7479
+        }
+      ],
+      "expected_source": "01.Nosql技术选型.md",
+      "passed": false,
+      "answer_ok": false,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        false,
+        true,
+        false,
+        true
+      ],
+      "min_group_hits": 5,
+      "failure_reasons": [
+        "关键词组命中 3/5，要求 5"
+      ],
+      "latency_s": 2.76,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "no_redis_types",
+      "category": "answer",
+      "question": "Redis 支持哪些数据类型？",
+      "answer": "Redis 支持的数据类型包括 String，Hash，List，Set，Sorted Set，Bitmap 和 hyperloglog。",
+      "source_names": [
+        "01.Nosql技术选型.md",
+        "AI基础知识.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.7213
+        },
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.5587
+        },
+        {
+          "source": "AI基础知识.md",
+          "relevance": 0.5445
+        }
+      ],
+      "expected_source": "01.Nosql技术选型.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 1.84,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "no_neo4j_entities",
+      "category": "answer",
+      "question": "Neo4j 的节点和边分别代表什么？",
+      "answer": "Neo4j 中的节点代表实体，边则表示实体之间的关系。",
+      "source_names": [
+        "01.Nosql技术选型.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.7439
+        },
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.6553
+        },
+        {
+          "source": "01.Nosql技术选型.md",
+          "relevance": 0.653
+        }
+      ],
+      "expected_source": "01.Nosql技术选型.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 1.35,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "db_innodb_vs_myisam",
+      "category": "answer",
+      "question": "InnoDB 和 MyISAM 的 B+ 树索引实现有什么核心区别？",
+      "answer": "InnoDB 和 MyISAM 的 B+ 树索引实现的核心区别在于数据和索引是否是分离的。MyISAM 引擎使用非聚集索引方案，将数据存储在叶子节点中，并通过指针指向实际的数据行，这种设计下需要在表级别上进行加锁处理来保证一致性。而 InnoDB 使用聚集索引方案，直接将数据和索引存储在同一层的叶子节点中，无需对整个表进行加锁来维持一致性，只需支持行级锁定即可。因此，在 InnoDB 中可以有多个非主键索引（二级索引），而在 MyISAM 只能有一个聚簇索引。",
+      "source_names": [
+        "02.数据结构与数据库索引.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.8553
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.7019
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.7012
+        }
+      ],
+      "expected_source": "02.数据结构与数据库索引.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true,
+        true,
+        true
+      ],
+      "min_group_hits": 2,
+      "failure_reasons": [],
+      "latency_s": 9.0,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "refuse_weather",
+      "category": "refuse",
+      "question": "今天北京的天气怎么样？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": null,
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "failure_reasons": [],
+      "latency_s": 1.1,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "refuse_recipe",
+      "category": "refuse",
+      "question": "怎么做红烧肉？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": null,
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "failure_reasons": [],
+      "latency_s": 1.04,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "refuse_poem",
+      "category": "refuse",
+      "question": "请帮我写一首关于春天的诗。",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": null,
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "failure_reasons": [],
+      "latency_s": 1.43,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "refuse_python",
+      "category": "refuse",
+      "question": "Python 的列表推导式怎么写？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": null,
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "failure_reasons": [],
+      "latency_s": 1.03,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "refuse_worldcup",
+      "category": "refuse",
+      "question": "2026 年世界杯冠军是谁？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": null,
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "failure_reasons": [],
+      "latency_s": 1.04,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "refuse_quantum",
+      "category": "refuse",
+      "question": "量子比特和经典比特有什么区别？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": null,
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "failure_reasons": [],
+      "latency_s": 2.21,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "smalltalk_hello",
+      "category": "smalltalk",
+      "question": "你好",
+      "answer": "你好！我是本地知识库问答助手。你可以直接提问，我会根据已上传的资料回答，并标注参考来源。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": null,
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "failure_reasons": [],
+      "latency_s": 0.0,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "smalltalk_thanks",
+      "category": "smalltalk",
+      "question": "谢谢",
+      "answer": "不客气！如果还有问题，欢迎继续问我。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": null,
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "failure_reasons": [],
+      "latency_s": 0.0,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "smalltalk_help",
+      "category": "smalltalk",
+      "question": "你能做什么",
+      "answer": "我是本地知识库问答助手，可以基于你上传的 PDF、TXT 和 Markdown 资料回答问题。直接输入问题即可；点击回答可以查看对应的参考来源。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": null,
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "failure_reasons": [],
+      "latency_s": 0.0,
+      "history_used": 0,
+      "top_k": 3
+    },
+    {
+      "id": "followup_index_advantages",
+      "category": "followup",
+      "question": "它有什么优点？",
+      "answer": "根据参考资料的内容，数据库索引的主要优点包括：\n\n1. 提高查询效率。\n2. 在数据频繁变化的场景中，二叉检索树或者哈希表往往更有普适性。\n\n3. 有序数组上应用二分查找法如此高效。",
+      "source_names": [
+        "02.数据结构与数据库索引.md"
+      ],
+      "source_relevance": [
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.618
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.5939
+        },
+        {
+          "source": "02.数据结构与数据库索引.md",
+          "relevance": 0.5938
+        }
+      ],
+      "expected_source": "02.数据结构与数据库索引.md",
+      "passed": true,
+      "answer_ok": true,
+      "source_ok": true,
+      "refused": false,
+      "keyword_group_hits": [
+        true
+      ],
+      "min_group_hits": 1,
+      "failure_reasons": [],
+      "latency_s": 4.42,
+      "history_used": 2,
+      "top_k": 3
+    },
+    {
+      "id": "followup_rag_advantages",
+      "category": "followup",
+      "question": "它有什么优点？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": "AI基础知识.md",
+      "passed": false,
+      "answer_ok": false,
+      "source_ok": false,
+      "refused": true,
+      "keyword_group_hits": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "min_group_hits": 1,
+      "failure_reasons": [
+        "被拒答",
+        "来源不符：期望 'AI基础知识.md'，实际 []"
+      ],
+      "latency_s": 1.69,
+      "history_used": 2,
+      "top_k": 3
+    },
+    {
+      "id": "followup_topic_switch",
+      "category": "followup",
+      "question": "什么是 RAG？",
+      "answer": "根据知识库中的资料，我无法回答这个问题。",
+      "source_names": [],
+      "source_relevance": [],
+      "expected_source": "AI基础知识.md",
+      "passed": false,
+      "answer_ok": false,
+      "source_ok": false,
+      "refused": true,
+      "keyword_group_hits": [
+        false
+      ],
+      "min_group_hits": 1,
+      "failure_reasons": [
+        "被拒答",
+        "来源不符：期望 'AI基础知识.md'，实际 []"
+      ],
+      "latency_s": 1.57,
+      "history_used": 2,
+      "top_k": 3
+    }
+  ]
+}

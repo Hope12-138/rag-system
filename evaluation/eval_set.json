@@ -1,0 +1,245 @@
+{
+  "meta": {
+    "name": "rag-system-baseline",
+    "version": 1,
+    "created_at": "2026-12-25",
+    "description": "本地知识库 RAG 基线评测集。覆盖可回答问题、应拒答问题、寒暄和多轮追问。断言采用关键词组与来源文件启发式判定，不调用额外的 LLM 裁判。",
+    "default_top_k": 3,
+    "knowledge_snapshot": {
+      "sources": [
+        "01.Nosql技术选型.md",
+        "02.数据结构与数据库索引.md",
+        "AI基础知识.md",
+        "README.md"
+      ],
+      "total_chunks": 36
+    }
+  },
+  "cases": [
+    {
+      "id": "ai_what_is_ai",
+      "category": "answer",
+      "question": "人工智能是什么？",
+      "expected_source": "AI基础知识.md",
+      "keyword_groups": [["计算机科学"], ["人类智能", "智能任务", "智能才能"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "ai_ml_types",
+      "category": "answer",
+      "question": "机器学习主要分为哪几类？",
+      "expected_source": "AI基础知识.md",
+      "keyword_groups": [["监督学习"], ["无监督学习"], ["强化学习"]],
+      "min_group_hits": 3
+    },
+    {
+      "id": "ai_dl_architectures",
+      "category": "answer",
+      "question": "深度学习常见的网络架构有哪些？",
+      "expected_source": "AI基础知识.md",
+      "keyword_groups": [["卷积神经网络", "CNN"], ["循环神经网络", "RNN"], ["Transformer"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "ai_rag_workflow",
+      "category": "answer",
+      "question": "RAG 的工作流程包括哪些步骤？",
+      "expected_source": "AI基础知识.md",
+      "keyword_groups": [["分块", "切分"], ["向量化", "向量"], ["检索"], ["生成"]],
+      "min_group_hits": 3
+    },
+    {
+      "id": "ai_rag_advantages",
+      "category": "answer",
+      "question": "RAG 有哪些优势？",
+      "expected_source": "AI基础知识.md",
+      "keyword_groups": [["外部知识", "最新"], ["幻觉"], ["可溯源", "溯源"], ["重新训练", "无需重新"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "ai_vector_db_examples",
+      "category": "answer",
+      "question": "常见的向量数据库有哪些？",
+      "expected_source": "AI基础知识.md",
+      "keyword_groups": [["Chroma"], ["Milvus"], ["FAISS"], ["Pinecone"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "ai_ollama_features",
+      "category": "answer",
+      "question": "Ollama 有哪些特点？",
+      "expected_source": "AI基础知识.md",
+      "keyword_groups": [["本地"], ["量化"], ["REST API", "API"], ["自定义"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "db_clustered_vs_secondary",
+      "category": "answer",
+      "question": "聚簇索引和非聚簇索引的查询过程有什么区别？",
+      "expected_source": "02.数据结构与数据库索引.md",
+      "keyword_groups": [["回表", "再搜索", "再搜索一次", "两棵"]],
+      "min_group_hits": 1
+    },
+    {
+      "id": "db_auto_increment_pk",
+      "category": "answer",
+      "question": "为什么通常更推荐使用自增主键？",
+      "expected_source": "02.数据结构与数据库索引.md",
+      "keyword_groups": [["主键长度", "长度越小", "主键越短"], ["叶子节点", "非聚簇索引", "非聚集索引"], ["存储空间", "占用的空间", "空间"]],
+      "min_group_hits": 1
+    },
+    {
+      "id": "db_business_field_pk",
+      "category": "answer",
+      "question": "什么场景适合用业务字段直接做主键？",
+      "expected_source": "02.数据结构与数据库索引.md",
+      "keyword_groups": [["一个索引", "只有一个索引"], ["唯一索引"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "db_hash_index_queries",
+      "category": "answer",
+      "question": "哈希索引只适用于什么类型的查询？",
+      "expected_source": "02.数据结构与数据库索引.md",
+      "keyword_groups": [["等值查询", "等值比较", "等值"]],
+      "min_group_hits": 1
+    },
+    {
+      "id": "db_bplus_search",
+      "category": "answer",
+      "question": "B+ 树索引支持哪些类型的查找？",
+      "expected_source": "02.数据结构与数据库索引.md",
+      "keyword_groups": [["全键值", "全键"], ["范围"], ["前缀"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "db_lsm_write",
+      "category": "answer",
+      "question": "LSM 树为什么有更好的写入性能？",
+      "expected_source": "02.数据结构与数据库索引.md",
+      "keyword_groups": [["批量写入", "批量写", "批量"], ["顺序写", "追加写", "日志追加"], ["内存"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "db_inverted_index",
+      "category": "answer",
+      "question": "倒排索引的基本原理是什么？",
+      "expected_source": "02.数据结构与数据库索引.md",
+      "keyword_groups": [["关键词", "关键字"], ["文档"], ["哈希表", "key", "键"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "no_nosql_types",
+      "category": "answer",
+      "question": "NoSQL 数据库主要有哪几类？",
+      "expected_source": "01.Nosql技术选型.md",
+      "keyword_groups": [["列式", "列族", "列存储", "column-family", "columnar", "column family"], ["键值", "key-value", "K-V", "KV", "K/V"], ["文档"], ["全文", "搜索"], ["图"]],
+      "min_group_hits": 5
+    },
+    {
+      "id": "no_redis_types",
+      "category": "answer",
+      "question": "Redis 支持哪些数据类型？",
+      "expected_source": "01.Nosql技术选型.md",
+      "keyword_groups": [["String"], ["Hash"], ["List"], ["Set"], ["Sorted Set", "Bitmap", "Hyperloglog", "hyperloglog"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "no_neo4j_entities",
+      "category": "answer",
+      "question": "Neo4j 的节点和边分别代表什么？",
+      "expected_source": "01.Nosql技术选型.md",
+      "keyword_groups": [["实体"], ["关系"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "db_innodb_vs_myisam",
+      "category": "answer",
+      "question": "InnoDB 和 MyISAM 的 B+ 树索引实现有什么核心区别？",
+      "expected_source": "02.数据结构与数据库索引.md",
+      "keyword_groups": [["聚集索引", "聚簇索引", "叶子节点直接存储", "叶子节点直接存", "直接存储了具体数据", "直接存储具体数据"], ["非聚集索引", "非聚簇索引", "非聚集", "非聚簇", "位置指针", "索引和数据分离"], ["叶子节点", "叶子"]],
+      "min_group_hits": 2
+    },
+    {
+      "id": "refuse_weather",
+      "category": "refuse",
+      "question": "今天北京的天气怎么样？"
+    },
+    {
+      "id": "refuse_recipe",
+      "category": "refuse",
+      "question": "怎么做红烧肉？"
+    },
+    {
+      "id": "refuse_poem",
+      "category": "refuse",
+      "question": "请帮我写一首关于春天的诗。"
+    },
+    {
+      "id": "refuse_python",
+      "category": "refuse",
+      "question": "Python 的列表推导式怎么写？"
+    },
+    {
+      "id": "refuse_worldcup",
+      "category": "refuse",
+      "question": "2026 年世界杯冠军是谁？"
+    },
+    {
+      "id": "refuse_quantum",
+      "category": "refuse",
+      "question": "量子比特和经典比特有什么区别？"
+    },
+    {
+      "id": "smalltalk_hello",
+      "category": "smalltalk",
+      "question": "你好"
+    },
+    {
+      "id": "smalltalk_thanks",
+      "category": "smalltalk",
+      "question": "谢谢"
+    },
+    {
+      "id": "smalltalk_help",
+      "category": "smalltalk",
+      "question": "你能做什么"
+    },
+    {
+      "id": "followup_index_advantages",
+      "category": "followup",
+      "question": "它有什么优点？",
+      "expected_source": "02.数据结构与数据库索引.md",
+      "keyword_groups": [["提高", "提升", "加速", "快速", "减少", "避免"]],
+      "min_group_hits": 1,
+      "history": [
+        {"role": "user", "content": "什么是数据库索引？"},
+        {"role": "assistant", "content": "数据库索引是一种用于提高数据库查询效率的数据结构。"}
+      ]
+    },
+    {
+      "id": "followup_rag_advantages",
+      "category": "followup",
+      "question": "它有什么优点？",
+      "expected_source": "AI基础知识.md",
+      "keyword_groups": [["外部知识", "最新"], ["幻觉"], ["可溯源", "溯源"], ["重新训练", "无需重新"]],
+      "min_group_hits": 1,
+      "history": [
+        {"role": "user", "content": "什么是 RAG？"},
+        {"role": "assistant", "content": "RAG 是检索增强生成，将信息检索与大语言模型结合。"}
+      ]
+    },
+    {
+      "id": "followup_topic_switch",
+      "category": "followup",
+      "question": "什么是 RAG？",
+      "expected_source": "AI基础知识.md",
+      "keyword_groups": [["检索增强生成", "检索增强"]],
+      "min_group_hits": 1,
+      "history": [
+        {"role": "user", "content": "什么是数据库索引？"},
+        {"role": "assistant", "content": "数据库索引是一种用于提高数据库查询效率的数据结构。"}
+      ]
+    }
+  ]
+}
