@@ -17,6 +17,9 @@ data/
 .env
 .env.*
 
+# Local design artifacts
+rag-ui.design/
+
 # OS / editor
 .DS_Store
 Thumbs.db
