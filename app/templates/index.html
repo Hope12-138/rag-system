@@ -146,7 +146,6 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 
 /* Chat Composer */
 .composer { border: 1px solid var(--border); border-radius: 22px; background: var(--card); padding: 14px 16px 10px; transition: border-color .16s, box-shadow .16s; }
-.composer-sticky { position: sticky; bottom: 0; z-index: 10; margin-top: 16px; margin-bottom: 0; box-shadow: 0 -8px 24px color-mix(in srgb, var(--background) 85%, transparent); }
 .composer:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 18%, transparent); }
 .composer textarea { width: 100%; border: 0; outline: 0; background: transparent; resize: none; color: inherit; font: 15px/1.5 var(--font-sans); min-height: 24px; max-height: 160px; }
 .composer textarea::placeholder { color: var(--muted-foreground); }
@@ -210,6 +209,22 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 999; display: none; align-items: center; justify-content: center; }
 .modal-overlay.show { display: flex; }
 .modal { background: var(--card); border-radius: 16px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,.2); }
+
+/* Split layout: 对话列和参考来源栏各自滚动 */
+#content-area { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 24px; overflow: hidden; }
+.chat-column { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.chat-column > .composer { flex-shrink: 0; }
+.chat-panel { border: 1px solid var(--border); border-radius: 14px; background: var(--card); padding: 16px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chat-panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-shrink: 0; }
+#answer-area { flex: 1; min-height: 100px; overflow-y: auto; margin: 0; font-size: 14px; line-height: 1.7; color: var(--card-foreground); padding-right: 4px; }
+.sources-panel { width: 330px; max-width: 38vw; flex: 0 0 auto; border: 1px solid var(--border); border-radius: 14px; background: var(--card); padding: 16px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.sources-panel-header { margin: 0 0 12px; font-size: 15px; font-weight: 600; flex-shrink: 0; }
+#sources-area { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; padding-right: 4px; }
+@media (max-width: 900px) {
+    #content-area { flex-direction: column; overflow: auto; }
+    .sources-panel { width: auto; max-width: none; max-height: 40vh; }
+    .chat-column { min-height: 420px; }
+}
     </style>
 </head>
 <body>
@@ -283,74 +298,40 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
       </div>
     </header>
 
-    <!-- Content Area -->
-    <div style="flex:1;overflow:auto;padding:24px" id="content-area">
+    <!-- Content Area: 左侧对话，右侧独立的参考来源栏 -->
+    <div id="content-area">
 
-      <!-- Card Grid -->
-      <div class="grid" style="margin-bottom:20px">
-        <button class="card" onclick="showUploadModal()">
-          <span class="ic" style="background:linear-gradient(135deg,var(--chart-1),var(--chart-2))">📄</span>
-          <span class="body">
-            <span class="title">上传文档</span>
-            <p class="desc">支持 PDF、TXT、Markdown，自动切分并写入本地向量库。</p>
-            <span class="meta"><span class="count"><svg class="icon"><use href="#flame"/></svg>支持多文件</span><span class="dot"></span><span>@本地知识库</span></span>
-          </span>
-        </button>
-        <button class="card" onclick="refreshStatus()">
-          <span class="ic" style="background:linear-gradient(135deg,var(--chart-2),var(--chart-4))">📊</span>
-          <span class="body">
-            <span class="title">知识库状态</span>
-            <p class="desc">查看已入库文档块数量、Embedding 模型和 LLM 配置信息。</p>
-            <span class="meta"><span class="count"><svg class="icon"><use href="#flame"/></svg>实时统计</span><span class="dot"></span><span>@系统状态</span></span>
-          </span>
-        </button>
-        <button class="card" onclick="focusComposer()">
-          <span class="ic" style="background:linear-gradient(135deg,var(--primary),var(--chart-2))">💬</span>
-          <span class="body">
-            <span class="title">开始提问</span>
-            <p class="desc">输入问题，基于本地知识库内容生成回答并列出参考来源。</p>
-            <span class="meta"><span class="count"><svg class="icon"><use href="#flame"/></svg>支持 Top-K 检索</span><span class="dot"></span><span>@问答引擎</span></span>
-          </span>
-        </button>
-        <button class="card" onclick="clearKnowledgeBase()">
-          <span class="ic" style="background:linear-gradient(135deg,var(--destructive),var(--destructive))">🗑️</span>
-          <span class="body">
-            <span class="title">清空知识库</span>
-            <p class="desc">一键移除所有已入库文档块，释放向量库存储空间。</p>
-            <span class="meta"><span class="count"><svg class="icon"><use href="#flame"/></svg>谨慎操作</span><span class="dot"></span><span>@管理工具</span></span>
-          </span>
-        </button>
-      </div>
-
-      <!-- Answer + Sources -->
-      <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px">
-        <div style="border:1px solid var(--border);border-radius:14px;background:var(--card);padding:16px;min-height:200px">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <!-- 对话列 -->
+      <div class="chat-column">
+        <div class="chat-panel">
+          <div class="chat-panel-header">
             <h3 style="margin:0;font-size:15px;font-weight:600">对话</h3>
             <button class="btn ghost sm" onclick="copyAnswer()" id="copy-btn"><svg class="icon"><use href="#edit"/></svg>复制</button>
           </div>
-          <div class="answer-area" id="answer-area" style="margin:0;font-size:14px;line-height:1.7;color:var(--card-foreground);min-height:100px">
+          <div class="answer-area" id="answer-area">
             输入问题后，系统将结合当前对话和知识库生成回答。
           </div>
         </div>
-        <div style="border:1px solid var(--border);border-radius:14px;background:var(--card);padding:16px;min-height:200px">
-          <h3 style="margin:0 0 12px;font-size:15px;font-weight:600">参考来源</h3>
-          <div id="sources-area" style="display:flex;flex-direction:column;gap:10px">
-            <div style="font-size:13px;color:var(--muted-foreground)">提问后在这里显示参考来源，点击某条回答可切换</div>
+
+        <!-- Chat Composer: 固定在对话列底部 -->
+        <div class="composer" id="composer">
+          <textarea rows="2" placeholder="输入问题，基于知识库内容回答..." id="question-input" onkeydown="handleKeyDown(event)"></textarea>
+          <div class="tools">
+            <button class="composer-chip round" aria-label="上传" onclick="showUploadModal()"><svg class="icon"><use href="#plus"/></svg></button>
+            <button class="composer-chip" onclick="toggleTopK()" id="topk-chip">Top-K: 3</button>
+            <span class="spacer"></span>
+            <button class="send" id="send-btn" onclick="askQuestion()" aria-label="发送"><svg class="icon"><use href="#send"/></svg></button>
           </div>
         </div>
       </div>
 
-      <!-- Chat Composer: 固定在对话记录下方 -->
-      <div class="composer composer-sticky" id="composer">
-        <textarea rows="2" placeholder="输入问题，基于知识库内容回答..." id="question-input" onkeydown="handleKeyDown(event)"></textarea>
-        <div class="tools">
-          <button class="composer-chip round" aria-label="上传" onclick="showUploadModal()"><svg class="icon"><use href="#plus"/></svg></button>
-          <button class="composer-chip" onclick="toggleTopK()" id="topk-chip">Top-K: 3</button>
-          <span class="spacer"></span>
-          <button class="send" id="send-btn" onclick="askQuestion()" aria-label="发送"><svg class="icon"><use href="#send"/></svg></button>
+      <!-- 参考来源栏：独立于对话滚动 -->
+      <aside class="sources-panel" id="sources-panel">
+        <h3 class="sources-panel-header">参考来源</h3>
+        <div id="sources-area">
+          <div style="font-size:13px;color:var(--muted-foreground)">提问后在这里显示参考来源，点击某条回答可切换</div>
         </div>
-      </div>
+      </aside>
 
     </div>
   </main>
@@ -381,7 +362,7 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 <div class="modal-overlay" id="kb-modal">
   <div class="modal" style="max-width:640px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
-      <h2 style="margin:0;font-size:18px;font-weight:600">知识库状态与文档管理</h2>
+      <h2 id="kb-modal-title" style="margin:0;font-size:18px;font-weight:600">文档管理</h2>
       <button class="btn ghost sm" onclick="closeKbModal()" style="width:32px;height:32px;padding:0" aria-label="关闭">
         <svg class="icon"><use href="#close"/></svg>
       </button>
@@ -444,10 +425,10 @@ function switchTab(tab) {
         startNewConversation();
     } else if (tab === 'docs') {
         document.querySelectorAll('.item')[1].classList.add('active');
-        showKbInfo();
+        showDocumentsModal();
     } else if (tab === 'status') {
         document.querySelectorAll('.item')[2].classList.add('active');
-        showKbInfo();
+        showStatusModal();
     }
 }
 
@@ -473,8 +454,8 @@ function startNewConversation() {
     setTranscriptPlaceholder();
     resetSourcesPlaceholder();
     document.querySelectorAll('#history-list .hist').forEach(btn => btn.classList.remove('active'));
-    const contentArea = document.getElementById('content-area');
-    if (contentArea) contentArea.scrollTop = 0;
+    const answerArea = document.getElementById('answer-area');
+    if (answerArea) answerArea.scrollTop = 0;
     focusComposer();
 }
 
@@ -518,8 +499,8 @@ function focusComposer() {
 function scrollConversationToBottom() {
     // 等本轮 DOM 更新完再滚，保证新消息紧贴在底部输入框上方可见。
     requestAnimationFrame(() => {
-        const contentArea = document.getElementById('content-area');
-        if (contentArea) contentArea.scrollTop = contentArea.scrollHeight;
+        const answerArea = document.getElementById('answer-area');
+        if (answerArea) answerArea.scrollTop = answerArea.scrollHeight;
     });
 }
 
@@ -628,6 +609,7 @@ function askQuestion() {
 function renderSources(sources) {
     const sourcesArea = document.getElementById('sources-area');
     sourcesArea.innerHTML = '';
+    sourcesArea.scrollTop = 0;
     if (!sources || sources.length === 0) {
         const empty = document.createElement('div');
         empty.style.cssText = 'font-size:13px;color:var(--muted-foreground)';
@@ -899,34 +881,42 @@ function copyAnswer() {
     });
 }
 
-function showKbInfo() {
-    const modal = document.getElementById('kb-modal');
+function openKbModal(title) {
+    document.getElementById('kb-modal-title').textContent = title;
+    document.getElementById('kb-modal-body').textContent = '加载中...';
+    document.getElementById('kb-modal').classList.add('show');
+}
+
+function showDocumentsModal() {
     const body = document.getElementById('kb-modal-body');
-    modal.classList.add('show');
-    body.textContent = '加载中...';
+    openKbModal('文档管理');
     fetch('/api/status').then(readJsonResponse).then(data => {
         body.innerHTML = '';
-        const lines = [
-            '文档块总数：' + data.total_documents,
-            'LLM 模型：' + data.llm_model,
-            'Embedding 模型：' + data.embed_model,
-            '模型状态：' + (data.ready ? '已就绪' : ((data.health && data.health.error) || '不可用'))
-        ];
-        lines.forEach(text => {
-            const row = document.createElement('div');
-            row.textContent = text;
-            body.appendChild(row);
-        });
-        const title = document.createElement('div');
-        title.style.cssText = 'margin-top:14px;font-weight:600';
-        title.textContent = '已入库文档';
-        body.appendChild(title);
         const sources = data.sources || [];
+
+        const summary = document.createElement('div');
+        summary.style.cssText = 'color:var(--muted-foreground);margin-bottom:12px';
+        summary.textContent = '已入库 ' + sources.length + ' 个文档，共 ' + data.total_documents + ' 个文本块';
+        body.appendChild(summary);
+
+        const actions = document.createElement('div');
+        actions.style.cssText = 'margin-bottom:12px';
+        const upload = document.createElement('button');
+        upload.className = 'btn primary sm';
+        upload.textContent = '上传文档';
+        upload.addEventListener('click', () => {
+            closeKbModal();
+            showUploadModal();
+        });
+        actions.appendChild(upload);
+        body.appendChild(actions);
+
         if (sources.length === 0) {
             const empty = document.createElement('div');
             empty.style.cssText = 'color:var(--muted-foreground)';
-            empty.textContent = '暂无文档';
+            empty.textContent = '暂无文档，点击上方按钮上传 PDF / TXT / Markdown。';
             body.appendChild(empty);
+            return;
         }
         sources.forEach(source => {
             const row = document.createElement('div');
@@ -938,6 +928,32 @@ function showKbInfo() {
             del.textContent = '删除';
             del.addEventListener('click', () => deleteDocument(source, del));
             row.append(name, del);
+            body.appendChild(row);
+        });
+    }).catch(err => {
+        body.textContent = '获取文档列表失败: ' + err.message;
+    });
+}
+
+function showStatusModal() {
+    const body = document.getElementById('kb-modal-body');
+    openKbModal('知识库状态');
+    fetch('/api/status').then(readJsonResponse).then(data => {
+        body.innerHTML = '';
+        const health = data.health || {};
+        const lines = [
+            '文档块总数：' + data.total_documents,
+            '已入库文档：' + (data.sources || []).length + ' 个',
+            'LLM 模型：' + data.llm_model,
+            'Embedding 模型：' + data.embed_model,
+            '模型状态：' + (data.ready ? '已就绪' : (health.error || '不可用'))
+        ];
+        if (health.available_models && health.available_models.length > 0) {
+            lines.push('Ollama 已安装模型：' + health.available_models.join('、'));
+        }
+        lines.forEach(text => {
+            const row = document.createElement('div');
+            row.textContent = text;
             body.appendChild(row);
         });
     }).catch(err => {
@@ -962,7 +978,7 @@ function deleteDocument(source, btn) {
     }).then(readJsonResponse).then(data => {
         showToast('已删除 ' + data.removed + ' 个文本块', 'success');
         refreshStatus();
-        showKbInfo();
+        showDocumentsModal();
     }).catch(err => {
         btn.disabled = false;
         showToast('删除失败: ' + err.message, 'error');
