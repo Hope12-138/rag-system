@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>本地知识库问答</title>
+    <style id="theme-vars">
+:root {
+  --background: #ffffff;
+  --foreground: #0e1115;
+  --card: #ffffff;
+  --card-foreground: #0e1115;
+  --popover: #f9f9fa;
+  --popover-foreground: #0e1115;
+  --primary: #0065fd;
+  --primary-foreground: #ffffff;
+  --secondary: #eff1f4;
+  --secondary-foreground: #333942;
+  --muted: #eff1f4;
+  --muted-foreground: #7f8d9f;
+  --accent: #e5e9ff;
+  --accent-foreground: #00266b;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #e7eaef;
+  --input: #e7eaef;
+  --ring: #557fff;
+  --chart-1: #557fff;
+  --chart-2: #0065fd;
+  --chart-3: #0057da;
+  --chart-4: #0043ad;
+  --chart-5: #002e7d;
+  --sidebar: #eff1f4;
+  --sidebar-foreground: #0e1115;
+  --sidebar-primary: #0065fd;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #d4daff;
+  --sidebar-accent-foreground: #00266b;
+  --sidebar-border: #e7eaef;
+  --sidebar-ring: #0065fd;
+  --font-sans: Stack Sans Text, ui-sans-serif, sans-serif, system-ui;
+  --font-mono: JetBrains Mono, monospace;
+  --radius: 1.2rem;
+}
+
+.dark {
+  --background: #0e1115;
+  --foreground: #eff1f4;
+  --card: #0e1115;
+  --card-foreground: #eff1f4;
+  --popover: #22252a;
+  --popover-foreground: #e5e5e5;
+  --primary: #0065fd;
+  --primary-foreground: #ffffff;
+  --secondary: #22252a;
+  --secondary-foreground: #e5e5e5;
+  --muted: #161a20;
+  --muted-foreground: #afbbcb;
+  --accent: #00266b;
+  --accent-foreground: #bfdbfe;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #333942;
+  --input: #333942;
+  --ring: #00266b;
+  --chart-1: #60a5fa;
+  --chart-2: #3b82f6;
+  --chart-3: #2563eb;
+  --chart-4: #1d4ed8;
+  --chart-5: #1e40af;
+  --sidebar: #171717;
+  --sidebar-foreground: #e5e5e5;
+  --sidebar-primary: #0065fd;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #00266b;
+  --sidebar-accent-foreground: #bfdbfe;
+  --sidebar-border: #404040;
+  --sidebar-ring: #00266b;
+}
+    </style>
+
+    <style id="component-vars">
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 14px; line-height: 1.4; }
+
+/* Sidebar Nav */
+.rail { width: 248px; background: var(--sidebar); border-right: 1px solid var(--sidebar-border); overflow: hidden; display: flex; flex-direction: column; height: 100vh; flex-shrink: 0; }
+.search-wrap { padding: 14px 14px 8px; }
+.search { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 12px; border-radius: 10px; background: color-mix(in srgb, var(--background) 70%, var(--sidebar)); border: 1px solid transparent; }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: 13px var(--font-sans); }
+.search input::placeholder { color: var(--muted-foreground); }
+.search:focus-within { background: var(--card); border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 18%, transparent); }
+.kbd { padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--muted-foreground) 14%, transparent); color: var(--muted-foreground); font: 600 11px/1 var(--font-sans); }
+.nav { padding: 4px 10px 8px; display: flex; flex-direction: column; gap: 2px; }
+.item { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 11px; border: 0; border-radius: 10px; background: transparent; color: var(--sidebar-foreground); font: 14px var(--font-sans); text-align: left; cursor: pointer; transition: background .14s, color .14s; }
+.item:hover { background: color-mix(in srgb, var(--background) 64%, var(--sidebar)); }
+.item.active { background: var(--background); color: var(--foreground); font-weight: 600; }
+.item .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .icon { color: color-mix(in srgb, var(--foreground) 72%, var(--muted-foreground)); }
+.item.active .icon { color: var(--primary); }
+.sc { color: var(--muted-foreground); font-size: 12px; }
+.section { padding: 14px 12px 6px; font-size: 12px; color: var(--muted-foreground); }
+.hist { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 11px; border: 0; border-radius: 10px; background: transparent; color: color-mix(in srgb, var(--foreground) 82%, var(--muted-foreground)); font: 13px var(--font-sans); text-align: left; cursor: pointer; }
+.hist:hover { background: color-mix(in srgb, var(--background) 64%, var(--sidebar)); color: var(--foreground); }
+.av { width: 18px; height: 18px; flex: none; border-radius: 6px; display: grid; place-items: center; font-size: 10px; color: var(--primary-foreground); }
+.hist .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.footer { margin-top: auto; border-top: 1px solid var(--sidebar-border); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+.uav { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--font-sans); color: var(--primary-foreground); background: linear-gradient(135deg, var(--chart-1), var(--chart-4)); }
+.uname { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* App Card */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.card { display: flex; gap: 13px; padding: 16px; text-align: left; border: 1px solid var(--border); border-radius: 14px; background: var(--card); cursor: pointer; transition: border-color .16s, background .16s, transform .16s; }
+.card:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); background: color-mix(in srgb, var(--accent) 22%, var(--card)); transform: translateY(-2px); }
+.ic { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 13px; font-size: 20px; color: var(--primary-foreground); }
+.body { flex: 1; min-width: 0; }
+.title { margin: 2px 0 5px; font-size: 15px; font-weight: 600; }
+.desc { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--muted-foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted-foreground); }
+.count { display: inline-flex; align-items: center; gap: 4px; }
+.dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .6; }
+
+/* Button */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; font: 500 13px var(--font-sans); cursor: pointer; transition: background-color .16s, border-color .16s, color .16s, transform .12s; }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--primary); color: var(--primary-foreground); }
+.btn.primary:hover { background: color-mix(in srgb, var(--primary) 90%, var(--foreground)); }
+.btn.ghost { background: var(--muted); color: var(--foreground); }
+.btn.ghost:hover { background: color-mix(in srgb, var(--muted) 82%, var(--foreground) 14%); }
+.btn.outline { background: var(--background); color: var(--foreground); border-color: var(--border); }
+.btn.outline:hover { background: var(--muted); }
+.btn.destructive { background: var(--destructive); color: var(--destructive-foreground); }
+.btn.destructive:hover { background: color-mix(in srgb, var(--destructive) 90%, var(--foreground)); }
+.btn.sm { height: 32px; padding: 0 13px; font-size: 12px; }
+.btn.lg { height: 44px; padding: 0 20px; font-size: 14px; }
+
+/* Status chip */
+.status-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font: 500 12px var(--font-sans); }
+.status-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status-chip.ok { background: color-mix(in srgb, var(--chart-2) 18%, transparent); color: var(--chart-2); }
+.status-chip.run { background: color-mix(in srgb, var(--chart-1) 16%, transparent); color: var(--chart-1); }
+.status-chip.wait { background: color-mix(in srgb, var(--muted-foreground) 16%, transparent); color: var(--muted-foreground); }
+.status-chip.error { background: color-mix(in srgb, var(--destructive) 16%, transparent); color: var(--destructive); }
+
+/* Chat Composer */
+.composer { border: 1px solid var(--border); border-radius: 22px; background: var(--card); padding: 14px 16px 10px; transition: border-color .16s, box-shadow .16s; }
+.composer-sticky { position: sticky; bottom: 0; z-index: 10; margin-top: 16px; margin-bottom: 0; box-shadow: 0 -8px 24px color-mix(in srgb, var(--background) 85%, transparent); }
+.composer:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 18%, transparent); }
+.composer textarea { width: 100%; border: 0; outline: 0; background: transparent; resize: none; color: inherit; font: 15px/1.5 var(--font-sans); min-height: 24px; max-height: 160px; }
+.composer textarea::placeholder { color: var(--muted-foreground); }
+.tools { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.composer-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; background: transparent; color: color-mix(in srgb, var(--foreground) 78%, var(--muted-foreground)); padding: 7px 11px; font: 13px var(--font-sans); cursor: pointer; transition: background .14s, color .14s; }
+.composer-chip:hover { background: var(--muted); color: var(--foreground); }
+.composer-chip.round { width: 34px; height: 34px; padding: 0; justify-content: center; border: 1px solid var(--border); }
+.composer-chip.active { background: var(--accent); color: var(--accent-foreground); }
+.spacer { flex: 1; }
+.send { width: 36px; height: 36px; border: 0; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; cursor: pointer; transition: background .15s; }
+.send:hover { background: color-mix(in srgb, var(--primary) 90%, var(--foreground)); }
+.send:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Icons */
+.icon { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Scrollbar */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Answer area */
+.answer-area { white-space: pre-wrap; word-break: break-word; }
+.answer-area .chat-msg { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; }
+.answer-area .chat-msg:last-child { margin-bottom: 0; }
+.answer-area .chat-msg.user { background: var(--accent); color: var(--accent-foreground); }
+.answer-area .chat-msg.assistant { background: var(--muted); color: var(--foreground); }
+.answer-area .chat-msg.pending { color: var(--muted-foreground); }
+.answer-area .chat-msg.error { border: 1px solid var(--destructive); color: var(--destructive); }
+.answer-area .msg-role { font-size: 11px; font-weight: 600; opacity: .72; margin-bottom: 4px; }
+.answer-area .msg-text { white-space: pre-wrap; word-break: break-word; }
+.hist.active { background: var(--background); color: var(--foreground); }
+.hist-row { display: flex; align-items: center; gap: 2px; }
+.hist-row .hist { flex: 1; min-width: 0; }
+.hist-del { border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; font-size: 16px; line-height: 1; padding: 6px; border-radius: 6px; }
+.hist-del:hover { color: var(--destructive); background: var(--background); }
+
+/* Loading spinner */
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--muted); border-top-color: var(--primary); border-radius: 50%; animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Source card */
+.source-card { padding: 10px; border-radius: 10px; background: var(--muted); transition: background .14s; }
+.source-card:hover { background: color-mix(in srgb, var(--accent) 40%, var(--muted)); }
+
+/* File upload drop zone */
+.drop-zone { border: 2px dashed var(--border); border-radius: 14px; padding: 32px; text-align: center; cursor: pointer; transition: border-color .16s, background .16s; }
+.drop-zone:hover, .drop-zone.dragover { border-color: var(--primary); background: color-mix(in srgb, var(--accent) 30%, var(--card)); }
+.drop-zone .icon-large { width: 40px; height: 40px; color: var(--muted-foreground); }
+
+/* Toast */
+.toast { position: fixed; top: 20px; right: 20px; z-index: 1000; padding: 12px 20px; border-radius: 12px; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.15); animation: slideIn .3s ease; }
+.toast.success { background: var(--chart-2); color: white; }
+.toast.error { background: var(--destructive); color: white; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 999; display: none; align-items: center; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--card); border-radius: 16px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,.2); }
+    </style>
+</head>
+<body>
+
+<!-- SVG Icons -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="bean" viewBox="0 0 24 24"><path d="M12 3c4 0 7 2.8 7 6.5 0 2-1 3.6-2.6 4.7.4 1 .6 2 .6 3.3 0 .8-.6 1.5-1.5 1.5-.8 0-1.4-.5-1.7-1.2-1.2.5-2.6.7-3.8.5"/><path d="M12 3C8 3 5 5.8 5 9.5 5 13 8 16 12 16"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-5A8 8 0 1 1 21 12Z"/></symbol>
+    <symbol id="task" viewBox="0 0 24 24"><path d="M9 5h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7"/><path d="M9 3h2a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M8 12h6M8 16h4"/></symbol>
+    <symbol id="create" viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="M12 3v18M4 7l8 4 8-4"/></symbol>
+    <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.5a3.5 3.5 0 0 1-.5 8.5H7Z"/></symbol>
+    <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5 13 13l-3.5 1.5L11 11l3.5-1.5Z"/></symbol>
+    <symbol id="dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"/></symbol>
+    <symbol id="image" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 16l4-4 3 3 4-5 5 6"/><circle cx="8" cy="9.5" r="1"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/></symbol>
+    <symbol id="flame" viewBox="0 0 24 24"><path d="M12 3c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 1-4 2 1 3 0 3-4Z"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></symbol>
+    <symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+    <symbol id="settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 4v6m-9-5h6m4 0h6"/></symbol>
+</svg>
+
+<div style="display:flex;min-height:100vh;background:var(--background);color:var(--foreground)">
+
+  <!-- Sidebar -->
+  <aside class="rail">
+    <div class="search-wrap">
+      <div class="search">
+        <svg class="icon" style="width:18px;height:18px;color:var(--muted-foreground)"><use href="#i-search"/></svg>
+        <input placeholder="搜索历史会话..." aria-label="搜索" id="search-input">
+        <span class="kbd">Ctrl K</span>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="item active" onclick="switchTab('chat')"><svg class="icon"><use href="#chat"/></svg><span class="lbl">新对话</span></button>
+      <button class="item" onclick="switchTab('docs')"><svg class="icon"><use href="#task"/></svg><span class="lbl">文档管理</span></button>
+      <button class="item" onclick="switchTab('status')"><svg class="icon"><use href="#database"/></svg><span class="lbl">知识库状态</span></button>
+      <button class="item" onclick="showUploadModal()"><svg class="icon"><use href="#plus"/></svg><span class="lbl">上传文档</span></button>
+      <button class="item" onclick="clearKnowledgeBase()"><svg class="icon" style="color:var(--destructive)"><use href="#trash"/></svg><span class="lbl" style="color:var(--destructive)">清空知识库</span></button>
+      <div class="section">历史会话</div>
+      <div id="history-list">
+        <button class="hist"><span class="av" style="background:var(--muted-foreground)">-</span><span class="lbl" style="color:var(--muted-foreground)">暂无历史</span></button>
+      </div>
+    </nav>
+    <div class="footer">
+      <span class="uav">本</span>
+      <span class="uname">本地 RAG 系统</span>
+      <svg class="icon" style="color:var(--muted-foreground)"><use href="#dots"/></svg>
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <main style="flex:1;min-width:0;display:flex;flex-direction:column;height:100vh">
+
+    <!-- Header -->
+    <header style="display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border);background:var(--card);flex-shrink:0">
+      <div>
+        <h1 style="margin:0;font-size:17px;font-weight:600">本地知识库问答系统 (RAG)</h1>
+        <p style="margin:4px 0 0;font-size:13px;color:var(--muted-foreground)">基于 Ollama + Qwen + Chroma，全程离线运行</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="status-chip ok" id="system-status">系统已就绪</span>
+        <span style="font-size:12px;color:var(--muted-foreground)" id="doc-count-badge">0 个文档块</span>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <div style="flex:1;overflow:auto;padding:24px" id="content-area">
+
+      <!-- Card Grid -->
+      <div class="grid" style="margin-bottom:20px">
+        <button class="card" onclick="showUploadModal()">
+          <span class="ic" style="background:linear-gradient(135deg,var(--chart-1),var(--chart-2))">📄</span>
+          <span class="body">
+            <span class="title">上传文档</span>
+            <p class="desc">支持 PDF、TXT、Markdown，自动切分并写入本地向量库。</p>
+            <span class="meta"><span class="count"><svg class="icon"><use href="#flame"/></svg>支持多文件</span><span class="dot"></span><span>@本地知识库</span></span>
+          </span>
+        </button>
+        <button class="card" onclick="refreshStatus()">
+          <span class="ic" style="background:linear-gradient(135deg,var(--chart-2),var(--chart-4))">📊</span>
+          <span class="body">
+            <span class="title">知识库状态</span>
+            <p class="desc">查看已入库文档块数量、Embedding 模型和 LLM 配置信息。</p>
+            <span class="meta"><span class="count"><svg class="icon"><use href="#flame"/></svg>实时统计</span><span class="dot"></span><span>@系统状态</span></span>
+          </span>
+        </button>
+        <button class="card" onclick="focusComposer()">
+          <span class="ic" style="background:linear-gradient(135deg,var(--primary),var(--chart-2))">💬</span>
+          <span class="body">
+            <span class="title">开始提问</span>
+            <p class="desc">输入问题，基于本地知识库内容生成回答并列出参考来源。</p>
+            <span class="meta"><span class="count"><svg class="icon"><use href="#flame"/></svg>支持 Top-K 检索</span><span class="dot"></span><span>@问答引擎</span></span>
+          </span>
+        </button>
+        <button class="card" onclick="clearKnowledgeBase()">
+          <span class="ic" style="background:linear-gradient(135deg,var(--destructive),var(--destructive))">🗑️</span>
+          <span class="body">
+            <span class="title">清空知识库</span>
+            <p class="desc">一键移除所有已入库文档块，释放向量库存储空间。</p>
+            <span class="meta"><span class="count"><svg class="icon"><use href="#flame"/></svg>谨慎操作</span><span class="dot"></span><span>@管理工具</span></span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Answer + Sources -->
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px">
+        <div style="border:1px solid var(--border);border-radius:14px;background:var(--card);padding:16px;min-height:200px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+            <h3 style="margin:0;font-size:15px;font-weight:600">对话</h3>
+            <button class="btn ghost sm" onclick="copyAnswer()" id="copy-btn"><svg class="icon"><use href="#edit"/></svg>复制</button>
+          </div>
+          <div class="answer-area" id="answer-area" style="margin:0;font-size:14px;line-height:1.7;color:var(--card-foreground);min-height:100px">
+            输入问题后，系统将结合当前对话和知识库生成回答。
+          </div>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:14px;background:var(--card);padding:16px;min-height:200px">
+          <h3 style="margin:0 0 12px;font-size:15px;font-weight:600">参考来源</h3>
+          <div id="sources-area" style="display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:13px;color:var(--muted-foreground)">提问后显示参考文档</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Composer: 固定在对话记录下方 -->
+      <div class="composer composer-sticky" id="composer">
+        <textarea rows="2" placeholder="输入问题，基于知识库内容回答..." id="question-input" onkeydown="handleKeyDown(event)"></textarea>
+        <div class="tools">
+          <button class="composer-chip round" aria-label="上传" onclick="showUploadModal()"><svg class="icon"><use href="#plus"/></svg></button>
+          <button class="composer-chip" onclick="toggleTopK()" id="topk-chip">Top-K: 3</button>
+          <span class="spacer"></span>
+          <button class="send" id="send-btn" onclick="askQuestion()" aria-label="发送"><svg class="icon"><use href="#send"/></svg></button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal-overlay" id="upload-modal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h2 style="margin:0;font-size:18px;font-weight:600">上传文档到知识库</h2>
+      <button class="btn ghost sm" onclick="closeUploadModal()" style="width:32px;height:32px;padding:0"><svg class="icon"><use href="#close"/></svg></button>
+    </div>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <svg class="icon icon-large" style="margin:0 auto 12px"><use href="#upload"/></svg>
+      <p style="margin:0 0 4px;font-size:15px;font-weight:500">点击或拖拽文件到此处</p>
+      <p style="margin:0;font-size:13px;color:var(--muted-foreground)">支持 PDF、TXT、Markdown</p>
+      <input type="file" id="file-input" multiple accept=".pdf,.txt,.md,.markdown" style="display:none" onchange="handleFileSelect(event)">
+    </div>
+    <div id="upload-result" style="margin-top:16px;display:none"></div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn primary" onclick="uploadFiles()" id="upload-btn" disabled>上传</button>
+      <button class="btn outline" onclick="closeUploadModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- Knowledge base status / document management modal -->
+<div class="modal-overlay" id="kb-modal">
+  <div class="modal" style="max-width:640px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h2 style="margin:0;font-size:18px;font-weight:600">知识库状态与文档管理</h2>
+      <button class="btn ghost sm" onclick="closeKbModal()" style="width:32px;height:32px;padding:0" aria-label="关闭">
+        <svg class="icon"><use href="#close"/></svg>
+      </button>
+    </div>
+    <div id="kb-modal-body" style="font-size:13px;line-height:1.9">加载中...</div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script>
+let selectedFiles = [];
+let topK = 3;
+let topKOptions = [1, 2, 3, 5, 8];
+let topKIndex = topKOptions.indexOf(topK);
+let currentConversationId = null;
+let lastAnswerText = '';
+const CURRENT_CONVERSATION_KEY = 'rag_current_conversation';
+
+// 统一的 fetch JSON 处理：HTTP 非 2xx 或后端返回 error 时抛出可读错误
+function readJsonResponse(resp) {
+    return resp.json().catch(() => null).then(data => {
+        if (!resp.ok || !data || data.error) {
+            const message = data && data.error ? data.error : ('请求失败 (HTTP ' + resp.status + ')');
+            throw new Error(message);
+        }
+        return data;
+    });
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    setTranscriptPlaceholder();
+    refreshStatus();
+    initConversationList();
+    document.getElementById('search-input').addEventListener('input', filterHistory);
+    // Ctrl+K focus search
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+            e.preventDefault();
+            document.getElementById('search-input').focus();
+        }
+    });
+});
+
+function filterHistory() {
+    const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+    document.querySelectorAll('#history-list .hist-row').forEach(row => {
+        row.style.display = (!keyword || row.textContent.toLowerCase().includes(keyword)) ? '' : 'none';
+    });
+    const empty = document.getElementById('history-empty');
+    if (empty) empty.style.display = keyword ? 'none' : '';
+}
+
+function switchTab(tab) {
+    document.querySelectorAll('.item').forEach(el => el.classList.remove('active'));
+    if (tab === 'chat') {
+        document.querySelectorAll('.item')[0].classList.add('active');
+        startNewConversation();
+    } else if (tab === 'docs') {
+        document.querySelectorAll('.item')[1].classList.add('active');
+        showKbInfo();
+    } else if (tab === 'status') {
+        document.querySelectorAll('.item')[2].classList.add('active');
+        showKbInfo();
+    }
+}
+
+function setTranscriptPlaceholder() {
+    const area = document.getElementById('answer-area');
+    area.innerHTML = '';
+    const placeholder = document.createElement('div');
+    placeholder.id = 'answer-placeholder';
+    placeholder.style.color = 'var(--muted-foreground)';
+    placeholder.textContent = '输入问题后，系统将结合当前对话和知识库生成回答。';
+    area.appendChild(placeholder);
+    lastAnswerText = '';
+}
+
+function resetSourcesPlaceholder() {
+    document.getElementById('sources-area').innerHTML = '<div style="font-size:13px;color:var(--muted-foreground)">提问后显示参考文档</div>';
+}
+
+function startNewConversation() {
+    currentConversationId = null;
+    try { localStorage.removeItem(CURRENT_CONVERSATION_KEY); } catch (e) {}
+    document.getElementById('question-input').value = '';
+    setTranscriptPlaceholder();
+    resetSourcesPlaceholder();
+    document.querySelectorAll('#history-list .hist').forEach(btn => btn.classList.remove('active'));
+    const contentArea = document.getElementById('content-area');
+    if (contentArea) contentArea.scrollTop = 0;
+    focusComposer();
+}
+
+function refreshStatus() {
+    fetch('/api/status').then(readJsonResponse).then(data => {
+        document.getElementById('doc-count-badge').textContent = data.total_documents + ' 个文档块';
+        let status = document.getElementById('system-status');
+        if (!data.ready) {
+            status.className = 'status-chip error';
+            status.textContent = '模型不可用';
+            status.title = data.error || (data.health && data.health.error) || 'Ollama 或模型不可用';
+        } else if (data.total_documents === 0) {
+            status.className = 'status-chip wait';
+            status.textContent = '等待上传文档';
+            status.title = '';
+        } else {
+            status.className = 'status-chip ok';
+            status.textContent = '系统已就绪';
+            status.title = '';
+        }
+    }).catch(err => {
+        let status = document.getElementById('system-status');
+        status.className = 'status-chip error';
+        status.textContent = '服务不可用';
+        status.title = err.message;
+        showToast('获取状态失败: ' + err.message, 'error');
+    });
+}
+
+function handleKeyDown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        askQuestion();
+    }
+}
+
+function focusComposer() {
+    document.getElementById('question-input').focus();
+}
+
+function scrollConversationToBottom() {
+    // 等本轮 DOM 更新完再滚，保证新消息紧贴在底部输入框上方可见。
+    requestAnimationFrame(() => {
+        const contentArea = document.getElementById('content-area');
+        if (contentArea) contentArea.scrollTop = contentArea.scrollHeight;
+    });
+}
+
+function toggleTopK() {
+    topKIndex = (topKIndex + 1) % topKOptions.length;
+    topK = topKOptions[topKIndex];
+    document.getElementById('topk-chip').textContent = 'Top-K: ' + topK;
+}
+
+function appendMessage(role, content) {
+    const area = document.getElementById('answer-area');
+    const placeholder = document.getElementById('answer-placeholder');
+    if (placeholder) placeholder.remove();
+    const wrapper = document.createElement('div');
+    wrapper.className = 'chat-msg ' + (role === 'user' ? 'user' : 'assistant');
+    const roleEl = document.createElement('div');
+    roleEl.className = 'msg-role';
+    roleEl.textContent = role === 'user' ? '你' : '助手';
+    const textEl = document.createElement('div');
+    textEl.className = 'msg-text';
+    textEl.textContent = content;
+    wrapper.append(roleEl, textEl);
+    area.appendChild(wrapper);
+    scrollConversationToBottom();
+    return wrapper;
+}
+
+function askQuestion() {
+    let q = document.getElementById('question-input').value.trim();
+    if (!q) return;
+
+    let sendBtn = document.getElementById('send-btn');
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<span class="spinner"></span>';
+
+    appendMessage('user', q);
+    const pending = appendMessage('assistant', '正在检索知识库并生成回答...');
+    pending.classList.add('pending');
+    let sourcesArea = document.getElementById('sources-area');
+    sourcesArea.innerHTML = '<div style="font-size:13px;color:var(--muted-foreground)">检索中...</div>';
+
+    fetch('/api/ask', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: q, top_k: topK, conversation_id: currentConversationId})
+    }).then(readJsonResponse).then(data => {
+        pending.classList.remove('pending');
+        const textEl = pending.querySelector('.msg-text');
+        if (textEl) textEl.textContent = data.answer;
+        lastAnswerText = data.answer;
+        renderSources(data.sources);
+        document.getElementById('question-input').value = '';
+        if (data.conversation_id) {
+            currentConversationId = data.conversation_id;
+            try { localStorage.setItem(CURRENT_CONVERSATION_KEY, currentConversationId); } catch (e) {}
+        }
+        loadConversations();
+        scrollConversationToBottom();
+    }).catch(err => {
+        pending.classList.remove('pending');
+        pending.classList.add('error');
+        const textEl = pending.querySelector('.msg-text');
+        if (textEl) textEl.textContent = '请求失败: ' + err.message;
+        sourcesArea.innerHTML = '<div style="font-size:13px;color:var(--muted-foreground)">请检查 Ollama 服务和模型配置</div>';
+        showToast('请求失败: ' + err.message, 'error');
+        scrollConversationToBottom();
+    }).finally(() => {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<svg class="icon"><use href="#send"/></svg>';
+    });
+}
+
+function renderSources(sources) {
+    const sourcesArea = document.getElementById('sources-area');
+    sourcesArea.innerHTML = '';
+    if (!sources || sources.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'font-size:13px;color:var(--muted-foreground)';
+        empty.textContent = '无参考来源';
+        sourcesArea.appendChild(empty);
+        return;
+    }
+    sources.forEach((s, i) => {
+        const card = document.createElement('div');
+        card.className = 'source-card';
+        const title = document.createElement('div');
+        title.style.cssText = 'font-size:12px;font-weight:600;color:var(--foreground)';
+        title.textContent = '[' + (i + 1) + '] ' + s.source;
+        const relevance = document.createElement('div');
+        relevance.style.cssText = 'font-size:12px;color:var(--muted-foreground);margin-top:4px';
+        relevance.textContent = '相关度: ' + s.relevance;
+        const snippet = document.createElement('div');
+        snippet.style.cssText = 'font-size:11px;color:var(--muted-foreground);margin-top:4px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical';
+        snippet.textContent = s.snippet;
+        card.append(title, relevance, snippet);
+        sourcesArea.appendChild(card);
+    });
+}
+
+async function loadConversations() {
+    try {
+        const data = await fetch('/api/conversations').then(readJsonResponse);
+        renderConversationList(data.conversations || []);
+        return data.conversations || [];
+    } catch (err) {
+        showToast('获取历史会话失败: ' + err.message, 'error');
+        return null;
+    }
+}
+
+function renderConversationList(conversations) {
+    const list = document.getElementById('history-list');
+    list.innerHTML = '';
+    if (conversations.length === 0) {
+        const empty = document.createElement('button');
+        empty.className = 'hist';
+        empty.id = 'history-empty';
+        const avatar = document.createElement('span');
+        avatar.className = 'av';
+        avatar.style.background = 'var(--muted-foreground)';
+        avatar.textContent = '-';
+        const label = document.createElement('span');
+        label.className = 'lbl';
+        label.style.color = 'var(--muted-foreground)';
+        label.textContent = '暂无历史';
+        empty.append(avatar, label);
+        list.appendChild(empty);
+        return;
+    }
+    conversations.forEach(conv => {
+        const row = document.createElement('div');
+        row.className = 'hist-row';
+        const btn = document.createElement('button');
+        btn.className = 'hist' + (conv.id === currentConversationId ? ' active' : '');
+        btn.dataset.conversationId = conv.id;
+        btn.title = (conv.title || '新对话') + ' · ' + (conv.updated_at || '');
+        btn.addEventListener('click', () => loadConversation(conv.id));
+        const avatar = document.createElement('span');
+        avatar.className = 'av';
+        avatar.style.background = 'var(--primary)';
+        avatar.textContent = (conv.title || '新').charAt(0).toUpperCase();
+        const label = document.createElement('span');
+        label.className = 'lbl';
+        label.textContent = conv.title || '新对话';
+        btn.append(avatar, label);
+        const del = document.createElement('button');
+        del.className = 'hist-del';
+        del.type = 'button';
+        del.title = '删除会话';
+        del.setAttribute('aria-label', '删除会话');
+        del.textContent = '×';
+        del.addEventListener('click', (event) => {
+            event.stopPropagation();
+            deleteConversation(conv.id, conv.title || '新对话');
+        });
+        row.append(btn, del);
+        list.appendChild(row);
+    });
+    filterHistory();
+}
+
+async function initConversationList() {
+    const conversations = await loadConversations();
+    if (!conversations) return;
+    let saved = null;
+    try { saved = localStorage.getItem(CURRENT_CONVERSATION_KEY); } catch (e) {}
+    if (saved && conversations.some(c => c.id === saved)) {
+        loadConversation(saved);
+    }
+}
+
+async function loadConversation(conversationId) {
+    try {
+        const data = await fetch('/api/conversations/' + encodeURIComponent(conversationId)).then(readJsonResponse);
+        currentConversationId = data.conversation.id;
+        try { localStorage.setItem(CURRENT_CONVERSATION_KEY, currentConversationId); } catch (e) {}
+        const area = document.getElementById('answer-area');
+        area.innerHTML = '';
+        lastAnswerText = '';
+        const messages = data.messages || [];
+        if (messages.length === 0) {
+            setTranscriptPlaceholder();
+            resetSourcesPlaceholder();
+        } else {
+            messages.forEach(message => appendMessage(message.role, message.content));
+            const lastAssistant = [...messages].reverse().find(m => m.role === 'assistant');
+            if (lastAssistant) {
+                lastAnswerText = lastAssistant.content;
+                renderSources(lastAssistant.sources || []);
+            } else {
+                resetSourcesPlaceholder();
+            }
+        }
+        document.querySelectorAll('#history-list .hist').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.conversationId === currentConversationId);
+        });
+        document.getElementById('question-input').value = '';
+        focusComposer();
+        scrollConversationToBottom();
+    } catch (err) {
+        showToast('加载会话失败: ' + err.message, 'error');
+    }
+}
+
+async function deleteConversation(conversationId, title) {
+    if (!confirm('确定删除会话“' + title + '”吗？此操作不可撤销。')) return;
+    try {
+        await fetch('/api/conversations/' + encodeURIComponent(conversationId), {method: 'DELETE'}).then(readJsonResponse);
+        showToast('会话已删除', 'success');
+        if (currentConversationId === conversationId) {
+            startNewConversation();
+            document.querySelectorAll('.item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.item')[0].classList.add('active');
+        }
+        await loadConversations();
+    } catch (err) {
+        showToast('删除会话失败: ' + err.message, 'error');
+    }
+}
+
+function showUploadModal() {
+    document.getElementById('upload-modal').classList.add('show');
+    selectedFiles = [];
+    document.getElementById('upload-result').style.display = 'none';
+    document.getElementById('upload-btn').disabled = true;
+}
+
+function closeUploadModal() {
+    document.getElementById('upload-modal').classList.remove('show');
+    selectedFiles = [];
+}
+
+function handleFileSelect(e) {
+    selectedFiles = Array.from(e.target.files);
+    let resultDiv = document.getElementById('upload-result');
+    if (selectedFiles.length > 0) {
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = '';
+        let heading = document.createElement('div');
+        heading.style.cssText = 'font-size:13px;color:var(--foreground)';
+        heading.textContent = '已选择 ' + selectedFiles.length + ' 个文件:';
+        resultDiv.appendChild(heading);
+        selectedFiles.forEach(f => {
+            let row = document.createElement('div');
+            row.style.cssText = 'font-size:12px;color:var(--muted-foreground);padding:2px 0';
+            row.textContent = '📄 ' + f.name + ' (' + (f.size / 1024).toFixed(1) + ' KB)';
+            resultDiv.appendChild(row);
+        });
+        document.getElementById('upload-btn').disabled = false;
+    } else {
+        document.getElementById('upload-btn').disabled = true;
+    }
+}
+
+// Drag and drop
+let dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+});
+dropZone.addEventListener('dragleave', function() {
+    dropZone.classList.remove('dragover');
+});
+dropZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    selectedFiles = Array.from(e.dataTransfer.files).filter(f =>
+        f.name.endsWith('.pdf') || f.name.endsWith('.txt') || f.name.endsWith('.md') || f.name.endsWith('.markdown')
+    );
+    if (selectedFiles.length > 0) {
+        handleFileSelect({target: {files: selectedFiles}});
+    }
+});
+
+function uploadFiles() {
+    if (selectedFiles.length === 0) return;
+
+    let formData = new FormData();
+    selectedFiles.forEach(f => formData.append('files', f));
+
+    let btn = document.getElementById('upload-btn');
+    btn.disabled = true;
+    btn.textContent = '上传中...';
+
+    fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+    }).then(readJsonResponse).then(data => {
+        let resultDiv = document.getElementById('upload-result');
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = '';
+        let heading = document.createElement('div');
+        heading.style.cssText = 'font-size:13px;margin-bottom:8px';
+        heading.textContent = '上传结果:';
+        resultDiv.appendChild(heading);
+        const results = data.results || [];
+        const anySuccess = results.some(r => r.success);
+        results.forEach(r => {
+            const item = document.createElement('div');
+            item.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;color:' + (r.success ? 'var(--chart-2)' : 'var(--destructive)');
+            item.textContent = r.success
+                ? r.filename + ' → ' + r.total_chunks + ' 块'
+                : (r.filename || '文件') + ': ' + r.error;
+            resultDiv.appendChild(item);
+        });
+        refreshStatus();
+        showToast(anySuccess ? '文档上传完成' : '上传失败', anySuccess ? 'success' : 'error');
+        btn.textContent = '上传';
+        if (anySuccess) {
+            selectedFiles = [];
+            btn.disabled = true;
+            document.getElementById('file-input').value = '';
+        } else {
+            btn.disabled = false;
+        }
+    }).catch(err => {
+        showToast('上传失败: ' + err.message, 'error');
+        btn.disabled = false;
+        btn.textContent = '上传';
+    });
+}
+
+function clearKnowledgeBase() {
+    if (!confirm('确定要清空知识库吗？此操作不可撤销。')) return;
+
+    fetch('/api/clear', {method: 'POST'}).then(readJsonResponse).then(data => {
+        showToast(data.message || '知识库已清空', 'success');
+        refreshStatus();
+    }).catch(err => {
+        showToast('操作失败: ' + err.message, 'error');
+    });
+}
+
+function copyAnswer() {
+    if (!lastAnswerText) {
+        showToast('还没有可复制的回答', 'error');
+        return;
+    }
+    navigator.clipboard.writeText(lastAnswerText).then(() => {
+        showToast('已复制到剪贴板', 'success');
+    }).catch(err => {
+        showToast('复制失败: ' + err.message, 'error');
+    });
+}
+
+function showKbInfo() {
+    const modal = document.getElementById('kb-modal');
+    const body = document.getElementById('kb-modal-body');
+    modal.classList.add('show');
+    body.textContent = '加载中...';
+    fetch('/api/status').then(readJsonResponse).then(data => {
+        body.innerHTML = '';
+        const lines = [
+            '文档块总数：' + data.total_documents,
+            'LLM 模型：' + data.llm_model,
+            'Embedding 模型：' + data.embed_model,
+            '模型状态：' + (data.ready ? '已就绪' : ((data.health && data.health.error) || '不可用'))
+        ];
+        lines.forEach(text => {
+            const row = document.createElement('div');
+            row.textContent = text;
+            body.appendChild(row);
+        });
+        const title = document.createElement('div');
+        title.style.cssText = 'margin-top:14px;font-weight:600';
+        title.textContent = '已入库文档';
+        body.appendChild(title);
+        const sources = data.sources || [];
+        if (sources.length === 0) {
+            const empty = document.createElement('div');
+            empty.style.cssText = 'color:var(--muted-foreground)';
+            empty.textContent = '暂无文档';
+            body.appendChild(empty);
+        }
+        sources.forEach(source => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0';
+            const name = document.createElement('span');
+            name.textContent = source;
+            const del = document.createElement('button');
+            del.className = 'btn ghost sm';
+            del.textContent = '删除';
+            del.addEventListener('click', () => deleteDocument(source, del));
+            row.append(name, del);
+            body.appendChild(row);
+        });
+    }).catch(err => {
+        body.textContent = '获取状态失败: ' + err.message;
+    });
+}
+
+function closeKbModal() {
+    document.getElementById('kb-modal').classList.remove('show');
+    document.querySelectorAll('.item')[0].classList.add('active');
+    document.querySelectorAll('.item')[1].classList.remove('active');
+    document.querySelectorAll('.item')[2].classList.remove('active');
+}
+
+function deleteDocument(source, btn) {
+    if (!confirm('确定删除文档“' + source + '”的全部文本块吗？此操作不可撤销。')) return;
+    btn.disabled = true;
+    fetch('/api/documents/delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({source: source})
+    }).then(readJsonResponse).then(data => {
+        showToast('已删除 ' + data.removed + ' 个文本块', 'success');
+        refreshStatus();
+        showKbInfo();
+    }).catch(err => {
+        btn.disabled = false;
+        showToast('删除失败: ' + err.message, 'error');
+    });
+}
+
+function showToast(msg, type) {
+    let toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.textContent = msg;
+    document.getElementById('toast-container').appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+// Close modal on overlay click
+document.getElementById('upload-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeUploadModal();
+});
+document.getElementById('kb-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeKbModal();
+});
+</script>
+
+</body>
+</html>

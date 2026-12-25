@@ -1,0 +1,8 @@
+# 已在当前 venv 中验证的版本
+chromadb==1.5.9
+pymupdf==1.28.2
+Markdown==3.10.3
+gradio==6.26.0
+ollama==0.6.2
+tiktoken==0.14.0
+Flask==3.1.3

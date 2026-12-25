@@ -1,0 +1,22 @@
+# Python / virtualenv
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Local runtime data (vector DB, uploads, conversations, logs)
+data/
+*.log
+*.sqlite3
+*.sqlite3-*
+
+# Local caches and secrets
+.cache/
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
