@@ -177,6 +177,10 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 .answer-area .chat-msg.error { border: 1px solid var(--destructive); color: var(--destructive); }
 .answer-area .msg-role { font-size: 11px; font-weight: 600; opacity: .72; margin-bottom: 4px; }
 .answer-area .msg-text { white-space: pre-wrap; word-break: break-word; }
+.answer-area .chat-msg.assistant:not(.pending):not(.error) { cursor: pointer; }
+.answer-area .chat-msg.has-sources:hover { box-shadow: inset 0 0 0 1px var(--border); }
+.answer-area .chat-msg.selected { outline: 2px solid var(--primary); outline-offset: -2px; }
+.answer-area .msg-source-hint { margin-top: 6px; font-size: 11px; color: var(--primary); }
 .hist.active { background: var(--background); color: var(--foreground); }
 .hist-row { display: flex; align-items: center; gap: 2px; }
 .hist-row .hist { flex: 1; min-width: 0; }
@@ -332,7 +336,7 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
         <div style="border:1px solid var(--border);border-radius:14px;background:var(--card);padding:16px;min-height:200px">
           <h3 style="margin:0 0 12px;font-size:15px;font-weight:600">参考来源</h3>
           <div id="sources-area" style="display:flex;flex-direction:column;gap:10px">
-            <div style="font-size:13px;color:var(--muted-foreground)">提问后显示参考文档</div>
+            <div style="font-size:13px;color:var(--muted-foreground)">提问后在这里显示参考来源，点击某条回答可切换</div>
           </div>
         </div>
       </div>
@@ -459,7 +463,7 @@ function setTranscriptPlaceholder() {
 }
 
 function resetSourcesPlaceholder() {
-    document.getElementById('sources-area').innerHTML = '<div style="font-size:13px;color:var(--muted-foreground)">提问后显示参考文档</div>';
+    document.getElementById('sources-area').innerHTML = '<div style="font-size:13px;color:var(--muted-foreground)">提问后在这里显示参考来源，点击某条回答可切换</div>';
 }
 
 function startNewConversation() {
@@ -525,7 +529,32 @@ function toggleTopK() {
     document.getElementById('topk-chip').textContent = 'Top-K: ' + topK;
 }
 
-function appendMessage(role, content) {
+function setMessageSources(wrapper, sources) {
+    wrapper._sources = Array.isArray(sources) ? sources : [];
+    let hint = wrapper.querySelector('.msg-source-hint');
+    if (wrapper._sources.length > 0) {
+        wrapper.classList.add('has-sources');
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.className = 'msg-source-hint';
+            wrapper.appendChild(hint);
+        }
+        hint.textContent = '参考来源 ' + wrapper._sources.length + ' 条 · 点击查看';
+    } else {
+        wrapper.classList.remove('has-sources');
+        if (hint) hint.remove();
+    }
+}
+
+function selectMessageSources(wrapper) {
+    if (!wrapper || !wrapper.classList.contains('assistant')) return;
+    if (wrapper.classList.contains('pending') || wrapper.classList.contains('error')) return;
+    document.querySelectorAll('#answer-area .chat-msg.selected').forEach(el => el.classList.remove('selected'));
+    wrapper.classList.add('selected');
+    renderSources(wrapper._sources || []);
+}
+
+function appendMessage(role, content, sources = []) {
     const area = document.getElementById('answer-area');
     const placeholder = document.getElementById('answer-placeholder');
     if (placeholder) placeholder.remove();
@@ -538,6 +567,11 @@ function appendMessage(role, content) {
     textEl.className = 'msg-text';
     textEl.textContent = content;
     wrapper.append(roleEl, textEl);
+    if (role === 'assistant') {
+        wrapper.title = '点击查看这条回答的参考来源';
+        wrapper.addEventListener('click', () => selectMessageSources(wrapper));
+        setMessageSources(wrapper, sources);
+    }
     area.appendChild(wrapper);
     scrollConversationToBottom();
     return wrapper;
@@ -546,11 +580,14 @@ function appendMessage(role, content) {
 function askQuestion() {
     let q = document.getElementById('question-input').value.trim();
     if (!q) return;
+    // 点击发送后立刻清空输入框，不等后端返回。
+    document.getElementById('question-input').value = '';
 
     let sendBtn = document.getElementById('send-btn');
     sendBtn.disabled = true;
     sendBtn.innerHTML = '<span class="spinner"></span>';
 
+    document.querySelectorAll('#answer-area .chat-msg.selected').forEach(el => el.classList.remove('selected'));
     appendMessage('user', q);
     const pending = appendMessage('assistant', '正在检索知识库并生成回答...');
     pending.classList.add('pending');
@@ -566,8 +603,8 @@ function askQuestion() {
         const textEl = pending.querySelector('.msg-text');
         if (textEl) textEl.textContent = data.answer;
         lastAnswerText = data.answer;
-        renderSources(data.sources);
-        document.getElementById('question-input').value = '';
+        setMessageSources(pending, data.sources || []);
+        selectMessageSources(pending);
         if (data.conversation_id) {
             currentConversationId = data.conversation_id;
             try { localStorage.setItem(CURRENT_CONVERSATION_KEY, currentConversationId); } catch (e) {}
@@ -700,11 +737,12 @@ async function loadConversation(conversationId) {
             setTranscriptPlaceholder();
             resetSourcesPlaceholder();
         } else {
-            messages.forEach(message => appendMessage(message.role, message.content));
-            const lastAssistant = [...messages].reverse().find(m => m.role === 'assistant');
-            if (lastAssistant) {
-                lastAnswerText = lastAssistant.content;
-                renderSources(lastAssistant.sources || []);
+            messages.forEach(message => appendMessage(message.role, message.content, message.sources || []));
+            const assistantEls = [...area.querySelectorAll('.chat-msg.assistant')];
+            if (assistantEls.length > 0) {
+                const lastAssistantEl = assistantEls[assistantEls.length - 1];
+                lastAnswerText = lastAssistantEl.querySelector('.msg-text').textContent;
+                selectMessageSources(lastAssistantEl);
             } else {
                 resetSourcesPlaceholder();
             }
