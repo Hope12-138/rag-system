@@ -21,6 +21,7 @@ from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
 from app import config
 from app.document_loader import load_document, supported_extensions
 from app.rag_engine import REFUSAL_ANSWER, RAGEngine
+from app.smalltalk import GREETING_REPLY
 from app.text_splitter import TextSplitter
 from app.vector_store import VectorStore
 
@@ -61,6 +62,9 @@ class FakeLLM:
         self.last_system = None
         self.last_messages = None
         self.reply = "这是测试回答"
+        self.rewritten_query = None
+        self.rewrite_calls = 0
+        self.last_rewrite_history = None
 
     def generate(self, prompt: str, system: str = "") -> str:
         self.last_prompt = prompt
@@ -76,6 +80,21 @@ class FakeLLM:
             else ""
         )
         return self.reply
+
+    def stream_chat(self, messages: list[dict]):
+        self.last_messages = messages
+        self.last_prompt = messages[-1]["content"] if messages else ""
+        self.last_system = (
+            messages[0]["content"]
+            if messages and messages[0]["role"] == "system"
+            else ""
+        )
+        yield self.reply
+
+    def rewrite_query(self, question: str, history: list[dict]) -> str:
+        self.rewrite_calls += 1
+        self.last_rewrite_history = [dict(item) for item in history]
+        return self.rewritten_query if self.rewritten_query is not None else question
 
     def check_health(self) -> dict:
         return {"ok": True, "error": None, "missing_models": [], "available_models": []}
@@ -288,6 +307,57 @@ class RAGEngineTests(unittest.TestCase):
         result = self.engine.ask("今天天气怎么样？", top_k=2)
         self.assertEqual(result["answer"], REFUSAL_ANSWER)
         self.assertEqual(result["sources"], [])
+
+    def test_history_filters_smalltalk_and_refusal_turns(self):
+        doc = self.tmp_path / "db.md"
+        doc.write_text("数据库索引用于加速查询。", encoding="utf-8")
+        self.engine.upload_document(str(doc))
+        history = [
+            {"role": "user", "content": "你好"},
+            {"role": "assistant", "content": GREETING_REPLY},
+            {"role": "user", "content": "什么是 RAG？"},
+            {"role": "assistant", "content": REFUSAL_ANSWER},
+            {"role": "user", "content": "什么是数据库索引？"},
+            {"role": "assistant", "content": "数据库索引用于加速查询。"},
+        ]
+        result = self.engine.ask("它有什么优点？", top_k=2, history=history)
+        self.assertEqual(result["history_used"], 2)
+        self.assertEqual(
+            self.llm.last_rewrite_history,
+            [
+                {"role": "user", "content": "什么是数据库索引？"},
+                {"role": "assistant", "content": "数据库索引用于加速查询。"},
+            ],
+        )
+        self.assertEqual(
+            [m["role"] for m in self.llm.last_messages],
+            ["system", "user", "assistant", "user"],
+        )
+        self.assertNotIn("你好", str(self.llm.last_messages))
+
+    def test_rewritten_query_is_used_for_retrieval(self):
+        doc = self.tmp_path / "rag.md"
+        doc.write_text("RAG 是检索增强生成，它能利用外部知识。", encoding="utf-8")
+        self.engine.upload_document(str(doc))
+        history = [
+            {"role": "user", "content": "什么是 RAG？"},
+            {"role": "assistant", "content": "RAG 是检索增强生成。"},
+        ]
+        self.llm.rewritten_query = "RAG 有什么优点？"
+        with mock.patch.object(self.store, "search", wraps=self.store.search) as search_mock:
+            self.engine.ask("它有什么优点？", top_k=2, history=history)
+        self.assertEqual(search_mock.call_args.args[0], "RAG 有什么优点？")
+        self.assertEqual(self.llm.rewrite_calls, 1)
+
+    def test_ask_stream_emits_tokens_and_done(self):
+        doc = self.tmp_path / "rag.md"
+        doc.write_text("RAG 是检索增强生成。", encoding="utf-8")
+        self.engine.upload_document(str(doc))
+        events = list(self.engine.ask_stream("什么是 RAG？", top_k=2))
+        self.assertEqual([event["type"] for event in events], ["token", "done"])
+        self.assertEqual(events[0]["content"], "这是测试回答")
+        self.assertEqual(events[1]["answer"], "这是测试回答")
+        self.assertEqual(len(events[1]["sources"]), 1)
 
     def test_ask_validates_top_k_and_empty_knowledge_base(self):
         with self.assertRaises(ValueError):

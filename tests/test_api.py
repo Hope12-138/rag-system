@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import sys
 import tempfile
@@ -44,6 +45,20 @@ class FakeEngine:
         self.last_history = list(history or [])
         self.calls.append(("ask", question, top_k))
         return {"answer": "测试回答", "sources": [{"source": "文档.md", "snippet": "片段", "relevance": 0.9}]}
+
+    def ask_stream(self, question, top_k=3, history=None):
+        if self.fail_ask:
+            raise RuntimeError("模型服务不可用")
+        self.last_history = list(history or [])
+        self.calls.append(("ask_stream", question, top_k))
+        yield {"type": "token", "content": "测试"}
+        yield {"type": "token", "content": "回答"}
+        yield {
+            "type": "done",
+            "answer": "测试回答",
+            "sources": [{"source": "文档.md", "snippet": "片段", "relevance": 0.9}],
+            "history_used": len(self.last_history),
+        }
 
     def upload_document(self, file_path, source=None):
         if self.fail_upload:
@@ -106,6 +121,61 @@ class FlaskApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 502)
         self.assertEqual(response.content_type.split(";")[0], "application/json")
         self.assertIn("模型服务不可用", response.get_json()["error"])
+        self.assertEqual(self.client.get("/api/conversations").get_json()["conversations"], [])
+
+    def _sse_events(self, response):
+        events = []
+        for line in response.get_data(as_text=True).splitlines():
+            if line.startswith("data: "):
+                events.append(json.loads(line[6:]))
+        return events
+
+    def test_stream_endpoint_streams_tokens_and_persists(self):
+        response = self.client.post("/api/ask/stream", json={"question": "什么是 RAG？", "top_k": 2})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/event-stream", response.content_type)
+        events = self._sse_events(response)
+        self.assertEqual([e["type"] for e in events], ["token", "token", "done"])
+        self.assertEqual("".join(e["content"] for e in events if e["type"] == "token"), "测试回答")
+        done = events[-1]
+        self.assertEqual(done["answer"], "测试回答")
+        self.assertTrue(done["conversation_id"])
+        self.assertEqual(done["history_used"], 0)
+        self.assertIn(("ask_stream", "什么是 RAG？", 2), self.engine.calls)
+        detail = self.client.get("/api/conversations/" + done["conversation_id"]).get_json()
+        self.assertEqual(len(detail["messages"]), 2)
+        self.assertEqual(detail["messages"][1]["content"], "测试回答")
+        self.assertEqual(detail["messages"][1]["sources"][0]["source"], "文档.md")
+
+    def test_stream_follow_up_passes_history(self):
+        first = self._sse_events(
+            self.client.post("/api/ask/stream", json={"question": "什么是 RAG？", "top_k": 2})
+        )[-1]
+        conversation_id = first["conversation_id"]
+        second = self._sse_events(
+            self.client.post(
+                "/api/ask/stream",
+                json={"question": "它有什么优点？", "top_k": 2, "conversation_id": conversation_id},
+            )
+        )[-1]
+        self.assertEqual(second["conversation_id"], conversation_id)
+        self.assertEqual(second["history_used"], 2)
+        self.assertEqual(len(self.engine.last_history), 2)
+        self.assertEqual(self.engine.last_history[0]["content"], "什么是 RAG？")
+        detail = self.client.get("/api/conversations/" + conversation_id).get_json()
+        self.assertEqual(len(detail["messages"]), 4)
+
+    def test_stream_endpoint_error_and_validation(self):
+        bad = self.client.post("/api/ask/stream", json={"question": "hi", "top_k": "abc"})
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn("error", bad.get_json())
+
+        self.engine.fail_ask = True
+        response = self.client.post("/api/ask/stream", json={"question": "hi", "top_k": 2})
+        self.assertEqual(response.status_code, 200)
+        events = self._sse_events(response)
+        self.assertEqual(events[-1]["type"], "error")
+        self.assertIn("模型服务不可用", events[-1]["error"])
         self.assertEqual(self.client.get("/api/conversations").get_json()["conversations"], [])
 
     def test_multi_turn_conversation_is_persisted(self):

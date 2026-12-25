@@ -9,7 +9,7 @@ from pathlib import Path
 from . import config
 from .document_loader import load_document
 from .llm import OllamaLLM
-from .smalltalk import smalltalk_reply
+from .smalltalk import is_smalltalk_reply, smalltalk_reply
 from .text_splitter import TextSplitter
 from .vector_store import OllamaEmbeddingFunction, VectorStore
 
@@ -19,7 +19,8 @@ SYSTEM_PROMPT = """你是一个专业的知识库问答助手。请根据提供�
 2. 如果参考资料与问题无关、没有相关信息或不足以回答问题，必须只回复这句话，不要补充解释："根据知识库中的资料，我无法回答这个问题。"
 3. 只有真正支持回答的参考资料才引用，并在回答时标注来源文件名。
 4. 保持回答简洁、准确、有条理。
-5. 对话历史只用于理解指代和上下文，不能当作知识库依据。"""
+5. 对话历史只用于理解指代和上下文，不能当作知识库依据。
+6. 不要仅凭问题与参考资料有相同的词就当作相关资料；如果只能靠猜测或常识回答，请按规则 2 回复。"""
 
 RAG_TEMPLATE = """参考资料：
 {context}
@@ -57,6 +58,52 @@ _REFUSAL_MARKERS = (
     "无法提供相关信息",
 )
 
+_FOLLOWUP_HINTS = (
+    "它",
+    "它们",
+    "他们",
+    "她们",
+    "这个",
+    "那个",
+    "这些",
+    "那些",
+    "上述",
+    "前面",
+    "刚才",
+    "该",
+    "此",
+    "这种",
+    "那种",
+    "还有",
+    "另外",
+    "继续",
+    "展开",
+    "详细",
+    "举例",
+    "例子",
+    "为什么",
+    "怎么",
+    "如何",
+    "优点",
+    "缺点",
+    "区别",
+    "呢",
+)
+
+_UNRESOLVED_REFERENCE_RE = re.compile(
+    r"(?:它们|(?<!其)它|他们|她们|这个|那个|这些|那些|上述|前面提到|刚才|这种|那种)"
+)
+
+_BAD_REWRITE_MARKERS = (
+    "无需改写",
+    "不需要改写",
+    "无法改写",
+    "当前问题不存在",
+    "无法回答",
+    "不能回答",
+    "NONE",
+)
+
 
 def is_refusal_answer(answer: str) -> bool:
     """判断模型是否在表示“参考资料不足以回答”。"""
@@ -67,6 +114,41 @@ def is_refusal_answer(answer: str) -> bool:
     if canonical in compact:
         return True
     return len(compact) <= 120 and any(marker in compact for marker in _REFUSAL_MARKERS)
+
+
+def _looks_like_followup(question: str) -> bool:
+    text = (question or "").strip().lower()
+    if not text or len(text) > 24:
+        return False
+    return any(hint in text for hint in _FOLLOWUP_HINTS)
+
+
+def _clean_rewritten_query(raw: str, original: str) -> str:
+    text = (raw or "").strip()
+    if not text:
+        return original
+    line = next((part.strip() for part in text.splitlines() if part.strip()), "")
+    for prefix in (
+        "检索查询：",
+        "检索查询:",
+        "改写后的查询：",
+        "改写后的查询:",
+        "改写后的问题：",
+        "改写后的问题:",
+        "独立问题：",
+        "独立问题:",
+        "查询：",
+        "查询:",
+    ):
+        if line.startswith(prefix):
+            line = line[len(prefix) :].strip()
+            break
+    line = line.strip(" \"'“”‘’`")
+    if not line or len(line) > 200:
+        return original
+    if any(marker in line for marker in _BAD_REWRITE_MARKERS):
+        return original
+    return line
 
 
 class RAGEngine:
@@ -132,32 +214,11 @@ class RAGEngine:
         with self._lock:
             return self.vector_store.delete_by_source(source)
 
-    def ask(
-        self,
-        question: str,
-        top_k: int = 3,
-        history: list[dict] | None = None,
-    ) -> dict:
-        """提问：结合最近对话历史 → 检索 → 拼接 → 生成。
-
-        history 是之前的消息列表（含 role/content），不包含当前问题。
-        参数不合法时抛 ValueError，模型错误抛 RuntimeError。
-        """
-        question = (question or "").strip()
-        if not question:
-            return {"answer": "请输入问题", "sources": []}
-
-        try:
-            top_k = int(top_k)
-        except (TypeError, ValueError) as exc:
-            raise ValueError("top_k 必须是整数") from exc
-        if not 1 <= top_k <= config.MAX_TOP_K:
-            raise ValueError(f"top_k 必须在 1 到 {config.MAX_TOP_K} 之间")
-
-        # 只把最近若干轮带入上下文，并限制单条长度，避免把本地小模型上下文撑爆。
+    def _clean_history(self, history: list[dict] | None) -> list[dict]:
+        """只保留真正的知识问答轮次，去掉寒暄、拒答和非法条目。"""
         max_messages = max(0, config.max_history_messages())
         max_chars = max(1, config.max_history_chars())
-        recent_history: list[dict] = []
+        raw: list[dict] = []
         for item in history or []:
             if not isinstance(item, dict):
                 continue
@@ -168,80 +229,191 @@ class RAGEngine:
             content = content.strip()
             if not content:
                 continue
-            recent_history.append({"role": role, "content": content[:max_chars]})
-        if max_messages:
-            recent_history = recent_history[-max_messages:]
-        else:
-            recent_history = []
+            raw.append({"role": role, "content": content[:max_chars]})
+
+        cleaned: list[dict] = []
+        i = 0
+        while i < len(raw):
+            if raw[i]["role"] == "user":
+                user_msg = raw[i]
+                assistant_msg = (
+                    raw[i + 1]
+                    if i + 1 < len(raw) and raw[i + 1]["role"] == "assistant"
+                    else None
+                )
+                skip = smalltalk_reply(user_msg["content"]) is not None
+                if assistant_msg is not None:
+                    assistant_content = assistant_msg["content"]
+                    if is_smalltalk_reply(assistant_content) or is_refusal_answer(assistant_content):
+                        skip = True
+                if not skip:
+                    cleaned.append(user_msg)
+                    if assistant_msg is not None:
+                        cleaned.append(assistant_msg)
+                i += 2 if assistant_msg is not None else 1
+            else:
+                # 孤立的助手消息不能组成问答轮次，不把它当知识上下文。
+                i += 1
+
+        if max_messages <= 0:
+            return []
+        return cleaned[-max_messages:]
+
+    def _build_search_query(self, question: str, recent_history: list[dict]) -> str:
+        """把跟进问题改写成独立查询；换话题时保留原问题。"""
+        previous_question = next(
+            (m["content"] for m in reversed(recent_history) if m["role"] == "user"),
+            None,
+        )
+        if not previous_question:
+            return question
+
+        rewrite = getattr(self.llm, "rewrite_query", None)
+        if callable(rewrite):
+            try:
+                raw = rewrite(question, recent_history)
+                cleaned = _clean_rewritten_query(raw, question)
+                if cleaned and not _UNRESOLVED_REFERENCE_RE.search(cleaned):
+                    return cleaned
+            except Exception:
+                # 改写只是检索优化，失败时退回下面的本地规则。
+                pass
+
+        if _looks_like_followup(question):
+            return f"{previous_question}\n{question}"
+        return question
+
+    @staticmethod
+    def _build_prompt_and_sources(question: str, results: list[dict]):
+        context_parts = []
+        sources = []
+        for i, r in enumerate(results):
+            context_parts.append(f"[{i+1}] 来源: {r['source']}\n{r['content']}")
+            sources.append(
+                {
+                    "source": r["source"],
+                    "snippet": r["content"][:200] + "...",
+                    "relevance": round(1 - r["distance"], 4),
+                }
+            )
+        context = "\n\n".join(context_parts)
+        prompt = RAG_TEMPLATE.format(context=context, question=question)
+        return prompt, sources
+
+    @staticmethod
+    def _build_answer_messages(prompt: str, recent_history: list[dict]) -> list[dict]:
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        messages.extend(dict(item) for item in recent_history)
+        messages.append({"role": "user", "content": prompt})
+        return messages
+
+    @staticmethod
+    def _legacy_prompt_with_history(prompt: str, recent_history: list[dict]) -> str:
+        if not recent_history:
+            return prompt
+        history_lines = [
+            ("用户" if m["role"] == "user" else "助手") + "：" + m["content"]
+            for m in recent_history
+        ]
+        return (
+            "以下为之前的对话历史（仅用于理解当前问题的上下文）：\n"
+            + "\n".join(history_lines)
+            + "\n\n"
+            + prompt
+        )
+
+    def ask_stream(self, question: str, top_k: int = 3, history: list[dict] | None = None):
+        """流式问答：逐段 yield token，最后 yield 一个 done 事件。"""
+        question = (question or "").strip()
+        if not question:
+            yield {"type": "done", "answer": "请输入问题", "sources": [], "history_used": 0}
+            return
+
+        try:
+            top_k = int(top_k)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("top_k 必须是整数") from exc
+        if not 1 <= top_k <= config.MAX_TOP_K:
+            raise ValueError(f"top_k 必须在 1 到 {config.MAX_TOP_K} 之间")
+
+        recent_history = self._clean_history(history)
 
         # 寒暄、致谢、告别、能力询问直接给出固定回复，不检索知识库。
         reply = smalltalk_reply(question)
         if reply is not None:
-            return {
+            yield {
+                "type": "done",
                 "answer": reply,
                 "sources": [],
                 "history_used": len(recent_history),
             }
+            return
 
         with self._lock:
             if self.vector_store.count() == 0:
-                return {
+                yield {
+                    "type": "done",
                     "answer": "知识库为空，请先上传文档。",
                     "sources": [],
+                    "history_used": len(recent_history),
                 }
+                return
 
-            # 指代型追问（“它有什么优点”）单独检索几乎找不到东西：
-            # 把上一条用户问题也拼进检索查询，提高召回率。
-            previous_question = next(
-                (m["content"] for m in reversed(recent_history) if m["role"] == "user"),
-                None,
-            )
-            search_query = (
-                f"{previous_question}\n{question}" if previous_question else question
-            )
+            search_query = self._build_search_query(question, recent_history)
             results = self.vector_store.search(search_query, top_k=top_k)
+            if not results:
+                yield {
+                    "type": "done",
+                    "answer": REFUSAL_ANSWER,
+                    "sources": [],
+                    "history_used": len(recent_history),
+                }
+                return
 
-            context_parts = []
-            sources = []
-            for i, r in enumerate(results):
-                context_parts.append(f"[{i+1}] 来源: {r['source']}\n{r['content']}")
-                sources.append(
-                    {
-                        "source": r["source"],
-                        "snippet": r["content"][:200] + "...",
-                        "relevance": round(1 - r["distance"], 4),
-                    }
-                )
-
-            context = "\n\n".join(context_parts)
-            prompt = RAG_TEMPLATE.format(context=context, question=question)
-
+            prompt, sources = self._build_prompt_and_sources(question, results)
+            messages = self._build_answer_messages(prompt, recent_history)
+            stream_method = getattr(self.llm, "stream_chat", None)
             chat_method = getattr(self.llm, "chat", None)
-            if callable(chat_method):
-                messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-                messages.extend(recent_history)
-                messages.append({"role": "user", "content": prompt})
+
+            if callable(stream_method):
+                parts: list[str] = []
+                for piece in stream_method(messages):
+                    if not piece:
+                        continue
+                    parts.append(piece)
+                    yield {"type": "token", "content": piece}
+                answer = "".join(parts)
+            elif callable(chat_method):
                 answer = chat_method(messages)
             else:
-                # 兼容只实现 generate 的旧 LLM 封装 / 测试替身。
-                if recent_history:
-                    history_lines = [
-                        ("用户" if m["role"] == "user" else "助手") + "：" + m["content"]
-                        for m in recent_history
-                    ]
-                    prompt = (
-                        "以下为之前的对话历史（仅用于理解当前问题的上下文）：\n"
-                        + "\n".join(history_lines)
-                        + "\n\n"
-                        + prompt
-                    )
-                answer = self.llm.generate(prompt, system=SYSTEM_PROMPT)
+                fallback_prompt = self._legacy_prompt_with_history(prompt, recent_history)
+                answer = self.llm.generate(fallback_prompt, system=SYSTEM_PROMPT)
 
             if is_refusal_answer(answer):
                 answer = REFUSAL_ANSWER
                 sources = []
 
-        return {"answer": answer, "sources": sources, "history_used": len(recent_history)}
+            yield {
+                "type": "done",
+                "answer": answer,
+                "sources": sources,
+                "history_used": len(recent_history),
+            }
+
+    def ask(
+        self,
+        question: str,
+        top_k: int = 3,
+        history: list[dict] | None = None,
+    ) -> dict:
+        """非流式问答：使用与流式相同的检索、筛选与拒答逻辑。"""
+        final = None
+        for event in self.ask_stream(question, top_k=top_k, history=history):
+            if event.get("type") == "done":
+                final = event
+        if final is None:
+            raise RuntimeError("没有生成回答")
+        return {key: value for key, value in final.items() if key != "type"}
 
     def get_status(self) -> dict:
         """获取知识库状态以及 Ollama / 模型是否真的可用。"""

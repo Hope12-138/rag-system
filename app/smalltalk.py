@@ -12,6 +12,7 @@ GREETING_REPLY = "你好！我是本地知识库问答助手。你可以直接�
 THANKS_REPLY = "不客气！如果还有问题，欢迎继续问我。"
 FAREWELL_REPLY = "再见！有需要随时回来。"
 HELP_REPLY = "我是本地知识库问答助手，可以基于你上传的 PDF、TXT 和 Markdown 资料回答问题。直接输入问题即可；点击回答可以查看对应的参考来源。"
+_SMALLTALK_REPLIES = {GREETING_REPLY, THANKS_REPLY, FAREWELL_REPLY, HELP_REPLY}
 
 _GREETING_RE = re.compile(
     r"^(?:你好吗|你好|您好|嗨|哈喽|早上好|上午好|中午好|下午好|晚上好|早安|早|在吗|在不在"
@@ -65,3 +66,8 @@ def smalltalk_reply(text: str) -> str | None:
     if _FAREWELL_RE.fullmatch(normalized):
         return FAREWELL_REPLY
     return None
+
+
+def is_smalltalk_reply(text: str) -> bool:
+    """判断一条助手消息是否是我们返回的固定寒暄回复。"""
+    return (text or "").strip() in _SMALLTALK_REPLIES

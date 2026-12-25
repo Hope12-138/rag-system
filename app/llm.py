@@ -6,6 +6,32 @@ import ollama
 
 from . import config
 
+QUERY_REWRITE_SYSTEM_PROMPT = """你是检索查询改写器。根据对话历史，把“当前问题”改写成不依赖上下文、可以直接用于向量检索的完整问句。
+必须遵守：
+1. 用对话历史里的名词替换当前问题中的“它、它们、这个、那个”等指代词；只补全指代需要的词，不要添加历史里没有的信息。
+2. 如果当前问题已经换了话题，和对话历史无关，就原样输出当前问题。
+3. 只输出一行改写后的问句；不要解释，不要说“无需改写”，不要加引号或标签。
+
+示例一：
+对话历史：
+用户：什么是数据库索引？
+助手：数据库索引是一种为了加速数据查询而建立的数据结构。
+当前问题：它有什么优点？
+输出：数据库索引有什么优点？
+
+示例二：
+对话历史：
+用户：什么是数据库索引？
+助手：数据库索引是一种为了加速数据查询而建立的数据结构。
+当前问题：什么是RAG？
+输出：什么是RAG？
+
+示例三：
+对话历史：
+用户：什么是RAG？
+助手：RAG是检索增强生成。
+当前问题：它的缺点呢？
+输出：RAG的缺点有哪些？"""
 
 def _normalize_model_name(name: str) -> str:
     """Ollama 列表里省略 tag 等价于 :latest。"""
@@ -32,6 +58,44 @@ class OllamaLLM:
         except Exception as exc:
             raise RuntimeError(f"调用 Ollama 生成失败（模型 {self.model}）：{exc}") from exc
         return response["message"]["content"]
+
+    def stream_chat(self, messages: list[dict]):
+        """流式生成回答，逐段 yield 文本。"""
+        try:
+            stream = self.client.chat(model=self.model, messages=messages, stream=True)
+            try:
+                for part in stream:
+                    content = (part.get("message") or {}).get("content") or ""
+                    if content:
+                        yield content
+            finally:
+                close = getattr(stream, "close", None)
+                if callable(close):
+                    close()
+        except Exception as exc:
+            raise RuntimeError(f"调用 Ollama 流式生成失败（模型 {self.model}）：{exc}") from exc
+
+    def rewrite_query(self, question: str, history: list[dict]) -> str:
+        """结合对话历史把追问改写成独立检索查询。"""
+        history_lines = []
+        for message in history:
+            role = message.get("role")
+            content = (message.get("content") or "").strip()
+            if not content or role not in ("user", "assistant"):
+                continue
+            label = "用户" if role == "user" else "助手"
+            history_lines.append(f"{label}：{content}")
+        prompt = (
+            "对话历史：\n"
+            + "\n".join(history_lines)
+            + f"\n\n当前问题：{question}\n\n请输出独立检索查询："
+        )
+        return self.chat(
+            [
+                {"role": "system", "content": QUERY_REWRITE_SYSTEM_PROMPT},
+                {"role": "user", "content": prompt},
+            ]
+        )
 
     def generate(self, prompt: str, system: str = "") -> str:
         """生成回答。把底层异常统一包装成可读的提示，由 API 层转成 JSON 错误。"""

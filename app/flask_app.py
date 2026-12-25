@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import threading
 import uuid
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request, stream_with_context
 from werkzeug.exceptions import HTTPException
 
 from app import config
@@ -176,6 +177,103 @@ def create_app(engine=None, upload_dir=None, conversation_store=None) -> Flask:
 
         result["conversation_id"] = conversation_id
         return jsonify(result)
+
+    @app.route("/api/ask/stream", methods=["POST"])
+    def api_ask_stream():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return _json_error("请求体必须是 JSON 对象")
+
+        question = data.get("question", "")
+        if not isinstance(question, str):
+            return _json_error("question 必须是字符串")
+        question = question.strip()
+        if not question:
+            return jsonify({"answer": "请输入问题", "sources": []})
+
+        raw_top_k = data.get("top_k", 3)
+        if isinstance(raw_top_k, bool):
+            return _json_error(f"top_k 必须是 1 到 {config.MAX_TOP_K} 的整数")
+        if isinstance(raw_top_k, float) and not raw_top_k.is_integer():
+            return _json_error(f"top_k 必须是 1 到 {config.MAX_TOP_K} 的整数")
+        try:
+            top_k = int(raw_top_k)
+        except (TypeError, ValueError):
+            return _json_error(f"top_k 必须是 1 到 {config.MAX_TOP_K} 的整数")
+        if not 1 <= top_k <= config.MAX_TOP_K:
+            return _json_error(f"top_k 必须是 1 到 {config.MAX_TOP_K} 的整数")
+
+        raw_conversation_id = data.get("conversation_id")
+        if raw_conversation_id in (None, ""):
+            conversation_id = None
+        elif not isinstance(raw_conversation_id, str) or len(raw_conversation_id) > 128:
+            return _json_error("conversation_id 不合法")
+        else:
+            conversation_id = raw_conversation_id.strip() or None
+
+        store = get_store()
+
+        def sse(payload):
+            return "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+
+        def generate():
+            final = None
+            with app.extensions["chat_lock"]:
+                history = []
+                if conversation_id is not None:
+                    if store.get_conversation(conversation_id) is None:
+                        yield sse({"type": "error", "error": "会话不存在，请开始新对话", "status": 404})
+                        return
+                    history = store.get_messages(conversation_id)
+
+                try:
+                    for event in get_engine().ask_stream(question, top_k=top_k, history=history):
+                        if event.get("type") == "done":
+                            final = event
+                        else:
+                            yield sse(event)
+                except ValueError as exc:
+                    yield sse({"type": "error", "error": str(exc)})
+                    return
+                except Exception as exc:  # noqa: BLE001 - 流式响应中通过事件返回错误
+                    app.logger.exception("流式生成回答失败")
+                    yield sse({"type": "error", "error": f"生成回答失败：{exc}"})
+                    return
+
+                if final is None:
+                    yield sse({"type": "error", "error": "没有生成回答"})
+                    return
+
+                try:
+                    new_conversation_id = store.add_exchange(
+                        conversation_id,
+                        question,
+                        final.get("answer", ""),
+                        final.get("sources", []),
+                    )
+                except KeyError:
+                    yield sse({"type": "error", "error": "会话不存在，请开始新对话"})
+                    return
+                except Exception as exc:  # noqa: BLE001
+                    app.logger.exception("保存会话失败")
+                    yield sse({"type": "error", "error": f"保存会话失败：{exc}"})
+                    return
+
+                yield sse(
+                    {
+                        "type": "done",
+                        "answer": final.get("answer", ""),
+                        "sources": final.get("sources", []),
+                        "history_used": final.get("history_used", 0),
+                        "conversation_id": new_conversation_id,
+                    }
+                )
+
+        return Response(
+            stream_with_context(generate()),
+            mimetype="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     @app.route("/api/conversations", methods=["GET"])
     def api_conversations():

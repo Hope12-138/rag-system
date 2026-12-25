@@ -158,6 +158,8 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 .send { width: 36px; height: 36px; border: 0; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; cursor: pointer; transition: background .15s; }
 .send:hover { background: color-mix(in srgb, var(--primary) 90%, var(--foreground)); }
 .send:disabled { opacity: .45; cursor: not-allowed; }
+.send.stop { background: var(--destructive); display: none; }
+.send.stop:hover { background: color-mix(in srgb, var(--destructive) 88%, var(--foreground)); }
 
 /* Icons */
 .icon { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -180,6 +182,8 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 .answer-area .chat-msg.has-sources:hover { box-shadow: inset 0 0 0 1px var(--border); }
 .answer-area .chat-msg.selected { outline: 2px solid var(--primary); outline-offset: -2px; }
 .answer-area .msg-source-hint { margin-top: 6px; font-size: 11px; color: var(--primary); }
+.answer-area .msg-timing { margin-top: 4px; font-size: 11px; color: var(--muted-foreground); }
+.answer-area .chat-msg.stopped { border: 1px dashed var(--border); color: var(--muted-foreground); }
 .hist.active { background: var(--background); color: var(--foreground); }
 .hist-row { display: flex; align-items: center; gap: 2px; }
 .hist-row .hist { flex: 1; min-width: 0; }
@@ -321,6 +325,7 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
             <button class="composer-chip" onclick="toggleTopK()" id="topk-chip">Top-K: 3</button>
             <span class="spacer"></span>
             <button class="send" id="send-btn" onclick="askQuestion()" aria-label="发送"><svg class="icon"><use href="#send"/></svg></button>
+            <button class="send stop" id="stop-btn" onclick="stopGeneration()" aria-label="停止生成" title="停止生成"><svg class="icon"><use href="#close"/></svg></button>
           </div>
         </div>
       </div>
@@ -381,6 +386,7 @@ let topKOptions = [1, 2, 3, 5, 8];
 let topKIndex = topKOptions.indexOf(topK);
 let currentConversationId = null;
 let lastAnswerText = '';
+let activeAskController = null;
 const CURRENT_CONVERSATION_KEY = 'rag_current_conversation';
 
 // 统一的 fetch JSON 处理：HTTP 非 2xx 或后端返回 error 时抛出可读错误
@@ -419,6 +425,10 @@ function filterHistory() {
 }
 
 function switchTab(tab) {
+    if (activeAskController) {
+        showToast('正在生成回答，请先点击停止生成', 'error');
+        return;
+    }
     document.querySelectorAll('.item').forEach(el => el.classList.remove('active'));
     if (tab === 'chat') {
         document.querySelectorAll('.item')[0].classList.add('active');
@@ -558,52 +568,142 @@ function appendMessage(role, content, sources = []) {
     return wrapper;
 }
 
-function askQuestion() {
+function setGenerating(isGenerating) {
+    const sendBtn = document.getElementById('send-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    if (sendBtn) {
+        sendBtn.disabled = isGenerating;
+        sendBtn.innerHTML = isGenerating ? '<span class="spinner"></span>' : '<svg class="icon"><use href="#send"/></svg>';
+    }
+    if (stopBtn) {
+        stopBtn.style.display = isGenerating ? 'grid' : 'none';
+        stopBtn.disabled = !isGenerating;
+    }
+}
+
+function stopGeneration() {
+    if (activeAskController) activeAskController.abort();
+}
+
+function setMessageTiming(wrapper, seconds) {
+    if (!Number.isFinite(seconds)) return;
+    let timing = wrapper.querySelector('.msg-timing');
+    if (!timing) {
+        timing = document.createElement('div');
+        timing.className = 'msg-timing';
+        wrapper.appendChild(timing);
+    }
+    timing.textContent = '耗时 ' + seconds.toFixed(1) + ' 秒';
+}
+
+async function askQuestion() {
+    if (activeAskController) return;
     let q = document.getElementById('question-input').value.trim();
     if (!q) return;
     // 点击发送后立刻清空输入框，不等后端返回。
     document.getElementById('question-input').value = '';
 
-    let sendBtn = document.getElementById('send-btn');
-    sendBtn.disabled = true;
-    sendBtn.innerHTML = '<span class="spinner"></span>';
+    const controller = new AbortController();
+    activeAskController = controller;
+    setGenerating(true);
 
     document.querySelectorAll('#answer-area .chat-msg.selected').forEach(el => el.classList.remove('selected'));
     appendMessage('user', q);
     const pending = appendMessage('assistant', '正在检索知识库并生成回答...');
     pending.classList.add('pending');
-    let sourcesArea = document.getElementById('sources-area');
+    const textEl = pending.querySelector('.msg-text');
+    const sourcesArea = document.getElementById('sources-area');
     sourcesArea.innerHTML = '<div style="font-size:13px;color:var(--muted-foreground)">检索中...</div>';
+    const startedAt = performance.now();
+    let streamedText = '';
+    let firstToken = true;
+    let finalData = null;
 
-    fetch('/api/ask', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({question: q, top_k: topK, conversation_id: currentConversationId})
-    }).then(readJsonResponse).then(data => {
+    try {
+        const response = await fetch('/api/ask/stream', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({question: q, top_k: topK, conversation_id: currentConversationId}),
+            signal: controller.signal
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => null);
+            throw new Error(errorData && errorData.error ? errorData.error : ('请求失败 (HTTP ' + response.status + ')'));
+        }
+        if (!response.body) throw new Error('浏览器不支持流式响应');
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        while (true) {
+            const {value, done} = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, {stream: true});
+            let separatorIndex;
+            while ((separatorIndex = buffer.indexOf('\n\n')) >= 0) {
+                const rawEvent = buffer.slice(0, separatorIndex);
+                buffer = buffer.slice(separatorIndex + 2);
+                for (const line of rawEvent.split('\n')) {
+                    if (!line.startsWith('data:')) continue;
+                    let event;
+                    try {
+                        event = JSON.parse(line.slice(5).trim());
+                    } catch (parseErr) {
+                        continue;
+                    }
+                    if (event.type === 'token') {
+                        if (firstToken) {
+                            textEl.textContent = '';
+                            pending.classList.remove('pending');
+                            firstToken = false;
+                        }
+                        streamedText += event.content || '';
+                        textEl.textContent = streamedText;
+                        scrollConversationToBottom();
+                    } else if (event.type === 'error') {
+                        throw new Error(event.error || '生成失败');
+                    } else if (event.type === 'done') {
+                        finalData = event;
+                    }
+                }
+            }
+        }
+        if (!finalData) throw new Error('服务端没有返回完成事件');
         pending.classList.remove('pending');
-        const textEl = pending.querySelector('.msg-text');
-        if (textEl) textEl.textContent = data.answer;
-        lastAnswerText = data.answer;
-        setMessageSources(pending, data.sources || []);
+        pending.classList.remove('error');
+        textEl.textContent = finalData.answer;
+        lastAnswerText = finalData.answer;
+        setMessageSources(pending, finalData.sources || []);
         selectMessageSources(pending);
-        if (data.conversation_id) {
-            currentConversationId = data.conversation_id;
+        if (finalData.conversation_id) {
+            currentConversationId = finalData.conversation_id;
             try { localStorage.setItem(CURRENT_CONVERSATION_KEY, currentConversationId); } catch (e) {}
         }
+        setMessageTiming(pending, (performance.now() - startedAt) / 1000);
         loadConversations();
         scrollConversationToBottom();
-    }).catch(err => {
-        pending.classList.remove('pending');
-        pending.classList.add('error');
-        const textEl = pending.querySelector('.msg-text');
-        if (textEl) textEl.textContent = '请求失败: ' + err.message;
-        sourcesArea.innerHTML = '<div style="font-size:13px;color:var(--muted-foreground)">请检查 Ollama 服务和模型配置</div>';
-        showToast('请求失败: ' + err.message, 'error');
+    } catch (err) {
+        if (err.name === 'AbortError') {
+            pending.classList.remove('pending');
+            pending.classList.add('stopped');
+            textEl.textContent = streamedText ? (streamedText + '\n\n（已停止生成，本轮未保存）') : '已停止生成。';
+            sourcesArea.innerHTML = '<div style="font-size:13px;color:var(--muted-foreground)">已停止生成，本轮对话未保存</div>';
+            showToast('已停止生成', 'success');
+        } else {
+            pending.classList.remove('pending');
+            pending.classList.add('error');
+            textEl.textContent = '请求失败: ' + err.message;
+            sourcesArea.innerHTML = '<div style="font-size:13px;color:var(--muted-foreground)">请检查 Ollama 服务和模型配置</div>';
+            showToast('请求失败: ' + err.message, 'error');
+        }
         scrollConversationToBottom();
-    }).finally(() => {
-        sendBtn.disabled = false;
-        sendBtn.innerHTML = '<svg class="icon"><use href="#send"/></svg>';
-    });
+    } finally {
+        if (activeAskController === controller) {
+            activeAskController = null;
+            setGenerating(false);
+        }
+        document.getElementById('question-input').focus();
+    }
 }
 
 function renderSources(sources) {
@@ -707,6 +807,10 @@ async function initConversationList() {
 }
 
 async function loadConversation(conversationId) {
+    if (activeAskController) {
+        showToast('正在生成回答，请先点击停止生成', 'error');
+        return;
+    }
     try {
         const data = await fetch('/api/conversations/' + encodeURIComponent(conversationId)).then(readJsonResponse);
         currentConversationId = data.conversation.id;
@@ -741,6 +845,10 @@ async function loadConversation(conversationId) {
 }
 
 async function deleteConversation(conversationId, title) {
+    if (activeAskController) {
+        showToast('正在生成回答，请先点击停止生成', 'error');
+        return;
+    }
     if (!confirm('确定删除会话“' + title + '”吗？此操作不可撤销。')) return;
     try {
         await fetch('/api/conversations/' + encodeURIComponent(conversationId), {method: 'DELETE'}).then(readJsonResponse);
