@@ -218,6 +218,10 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 999; display: none; align-items: center; justify-content: center; }
 .modal-overlay.show { display: flex; }
 .modal { background: var(--card); border-radius: 16px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,.2); }
+/* 文档管理 / 知识库状态：固定面板大小，内容区独立滚动 */
+#kb-modal .kb-modal-panel { width: min(560px, calc(100vw - 32px)); max-width: none; height: min(440px, calc(100vh - 32px)); display: flex; flex-direction: column; padding: 22px 24px; }
+#kb-modal .kb-modal-panel > div:first-child { flex-shrink: 0; }
+#kb-modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 4px; }
 
 /* Split layout: 对话列和参考来源栏各自滚动 */
 #content-area { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 24px; overflow: hidden; }
@@ -378,7 +382,7 @@ body { margin: 0; padding: 0; background: var(--background); color: var(--foregr
 
 <!-- Knowledge base status / document management modal -->
 <div class="modal-overlay" id="kb-modal">
-  <div class="modal" style="max-width:640px">
+  <div class="modal kb-modal-panel" role="dialog" aria-modal="true" aria-labelledby="kb-modal-title">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
       <h2 id="kb-modal-title" style="margin:0;font-size:18px;font-weight:600">文档管理</h2>
       <button class="btn ghost sm" onclick="closeKbModal()" style="width:32px;height:32px;padding:0" aria-label="关闭">
@@ -1002,6 +1006,7 @@ function copyAnswer() {
 function openKbModal(title) {
     document.getElementById('kb-modal-title').textContent = title;
     document.getElementById('kb-modal-body').textContent = '加载中...';
+    document.getElementById('kb-modal-body').scrollTop = 0;
     document.getElementById('kb-modal').classList.add('show');
 }
 
